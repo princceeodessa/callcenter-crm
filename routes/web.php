@@ -214,6 +214,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/owner', [OwnerDashboardController::class, 'index'])
             ->withoutMiddleware('purchases')->middleware('owner')
             ->name('owner.dashboard');
+        // «Вложения и поставщики» на сводке кроссовок (30.11.2026): цифры вносят владелец и руководитель
+        Route::post('/owner/balance', [OwnerDashboardController::class, 'saveBalance'])
+            ->withoutMiddleware('purchases')->middleware('owner')
+            ->name('owner.balance');
         // Та же сводка — вкладка «Потолки»: только владелец всех бизнесов (users.all_businesses)
         Route::get('/owner/ceilings', [\App\Http\Controllers\OwnerCeilingsController::class, 'index'])
             ->withoutMiddleware('purchases')->middleware('owner')

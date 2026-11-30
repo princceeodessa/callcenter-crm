@@ -427,3 +427,29 @@ table.t td .tm-neg{color:var(--neg)}
 table.t td.tm-reason{min-width:140px;max-width:300px}
 .tm-kpis .val.muted{font-size:19px;font-weight:700;line-height:31px;letter-spacing:0}
 @media(max-width:1360px){.tm-grid{grid-template-columns:minmax(0,1fr)}}
+/* «Вложения и поставщики» — сводка кроссовок (30.11.2026) */
+.bal-cap{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.45}
+.bal-rows{margin-top:8px;display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.bal-rows div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bal-rows b{color:var(--ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bal-ok{margin-bottom:12px}
+.bal-more{display:grid;gap:12px;margin:-4px 0 26px}
+details.bal-box{padding:0}
+details.bal-box>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 18px;font-weight:700;font-size:13.5px;border-radius:inherit}
+details.bal-box>summary::-webkit-details-marker{display:none}
+details.bal-box>summary::before{content:'';width:7px;height:7px;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.bal-box[open]>summary::before{transform:rotate(45deg)}
+details.bal-box>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+details.bal-box .tbl-wrap{padding:0 6px 8px}
+.bal-form{padding:0 18px 16px}
+.bal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 14px}
+.bal-grid label{display:grid;gap:5px;align-content:start;font-size:12px;font-weight:600;color:var(--muted)}
+.bal-grid input{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+.bal-grid input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.bal-grid input[aria-invalid=true]{border-color:var(--neg)}
+.bal-grid .bal-wide{grid-column:1/-1}
+.bal-err{color:var(--neg);font-weight:600}
+.bal-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;margin-top:14px}
+.bal-actions .note{font-size:12px;color:var(--muted)}
+.bal-hist td.bal-ch{font-weight:700;color:var(--accent)}
+@media(max-width:600px){.bal-kpis .bal-split{grid-column:1/-1}}

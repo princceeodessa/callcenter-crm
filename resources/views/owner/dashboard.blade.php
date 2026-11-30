@@ -32,6 +32,7 @@
         <a href="#days"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/></svg> {{ $byMonth ? 'По месяцам' : 'По дням' }}</a>
     @endif
     <a href="#expenses"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5a1 1 0 00-1-1H5a2 2 0 00-2 2v12a2 2 0 002 2h14a1 1 0 001-1v-3"/><path d="M3 6a2 2 0 002 2h14a1 1 0 011 1v3h-4a2 2 0 000 4h4"/></svg> Расходы и чистыми</a>
+    <a href="#balance"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg> Вложения и поставщики</a>
     <a href="#models"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg> Модели и источники</a>
     <a href="#sales"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg> Все продажи</a>
     <span class="lbl">{{ $isOwner ? 'Ещё' : 'CRM' }}</span>
@@ -147,6 +148,81 @@
             <div class="card mini"><div class="lbl">Выдано деньгами</div><div class="val num">{{ $money($certs['change'] + $certs['cashed_amount']) }} ₽</div>
                 <div class="lbl">сдача {{ $money($certs['change']) }} ₽ · обналичили {{ $money($certs['cashed_amount']) }} ₽@if($certs['burned'] > 0) · сгорело {{ $money($certs['burned']) }} ₽@endif</div></div>
             <div class="card mini"><div class="lbl">На руках у клиентов</div><div class="val num">{{ $money(max(0, $certs['outstanding'])) }} ₽</div><div class="lbl">проданы, не потрачены и не обналичены</div></div>
+        </div>
+    @endif
+
+    {{-- Вложения и поставщики (30.11.2026): за всё время. Вложено и поставщики вносят владелец/руководитель (каждое сохранение
+         остаётся в истории), продажи за весь период считает CRM — все продажи, списанные со склада, как выручка выше. --}}
+    @php
+        $bv = $balance['values'];
+        $bm = fn ($v) => $v === null ? '—' : $money($v).' ₽';
+        $bLines = \App\Support\Sales\OwnerBalance::LINES;
+        $bShort = \App\Support\Sales\OwnerBalance::SHORT;
+        $bAt = $balance['updated_at'];
+        $bOpen = $errors->has('values.*') || $errors->has('note');
+        $bPlural = fn (int $n) => ($n % 10 === 1 && $n % 100 !== 11) ? 'продажа' : (($n % 10 >= 2 && $n % 10 <= 4 && ($n % 100 < 12 || $n % 100 > 14)) ? 'продажи' : 'продаж');
+    @endphp
+    <div class="sec" id="balance"><h2>Вложения и поставщики</h2>
+        <span class="note">за всё время, без учёта периода@if($bAt) · цифры обновлены {{ $bAt->format('d.m.Y') }}@if($balance['updated_by']) — {{ $balance['updated_by'] }}@endif @endif</span></div>
+    @if(session('balance_status'))
+        <div class="card empty-card rates-ok bal-ok">{{ session('balance_status') }}</div>
+    @endif
+    <div class="kpis4 bal-kpis">
+        <div class="card mini"><div class="lbl">Вложено за всё время</div><div @class(['val num', 'muted' => $bv['invested'] === null])>{{ $bm($bv['invested']) }}</div>
+            <div class="bal-cap">{{ $bv['invested'] === null ? 'ещё не внесено' : 'внесено вручную' }}</div></div>
+        <div class="card mini"><div class="lbl">Продажи за весь период</div><div class="val num">{{ $money($balance['sales']) }} ₽</div>
+            <div class="bal-cap">по CRM: {{ $balance['sales_count'] }} {{ $bPlural($balance['sales_count']) }}@if($balance['sales_since']) с {{ $balance['sales_since']->format('d.m.Y') }}@endif
+                @if($balance['sales_share'] !== null)<br>это {{ number_format($balance['sales_share'], 1, ',', ' ') }}% вложенного@endif</div></div>
+        <div class="card mini bal-split"><div class="lbl">Поставщики вернули</div><div @class(['val num', 'muted' => $balance['refunds'] === null]) style="{{ $balance['refunds'] ? 'color:var(--pos)' : '' }}">{{ $bm($balance['refunds']) }}</div>
+            <div class="bal-rows">@foreach(\App\Support\Sales\OwnerBalance::REFUNDS as $k)<div><span>{{ $bShort[$k] }}</span><b>{{ $bm($bv[$k]) }}</b></div>@endforeach</div></div>
+        <div class="card mini bal-split"><div class="lbl">Поставщики должны</div><div @class(['val num', 'muted' => $balance['owed'] === null]) style="{{ $balance['owed'] ? 'color:var(--neg)' : '' }}">{{ $bm($balance['owed']) }}</div>
+            <div class="bal-rows">@foreach(\App\Support\Sales\OwnerBalance::OWED as $k)<div><span>{{ $bShort[$k] }}</span><b>{{ $bm($bv[$k]) }}</b></div>@endforeach</div></div>
+    </div>
+    @if($balanceEdit || count($balance['history']) > 1)
+        <div class="bal-more">
+            @if($balanceEdit)
+                <details class="card bal-box" @if($bOpen || $bAt === null) open @endif>
+                    <summary>{{ $bAt ? 'Изменить цифры' : 'Внести цифры' }}</summary>
+                    <form method="POST" action="{{ route('owner.balance') }}" class="bal-form">
+                        @csrf
+                        @foreach(request()->only(['period', 'from', 'to']) as $k => $v)
+                            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+                        @endforeach
+                        <div class="bal-grid">
+                            @foreach($bLines as $k => $label)
+                                <label><span>{{ $label }}, ₽</span>
+                                    <input name="values[{{ $k }}]" value="{{ old('values.'.$k, \App\Support\Sales\OwnerBalance::input($bv[$k])) }}" inputmode="decimal" autocomplete="off" placeholder="—" @error('values.'.$k) aria-invalid="true" @enderror>
+                                    @error('values.'.$k)<small class="bal-err">{{ $message }}</small>@enderror
+                                </label>
+                            @endforeach
+                            <label class="bal-wide"><span>Комментарий — необязательно</span>
+                                <input name="note" value="{{ old('note') }}" maxlength="255" autocomplete="off" placeholder="например: поставщик вернул за брак" @error('note') aria-invalid="true" @enderror>
+                                @error('note')<small class="bal-err">{{ $message }}</small>@enderror
+                            </label>
+                        </div>
+                        <div class="bal-actions"><span class="note">Продажи CRM считает сама. Прежние цифры останутся в истории.</span>
+                            <button type="submit" class="export">Сохранить</button></div>
+                    </form>
+                </details>
+            @endif
+            @if(count($balance['history']) > 1)
+                <details class="card bal-box">
+                    <summary>История изменений · {{ count($balance['history']) }}</summary>
+                    <div class="tbl-wrap"><table class="t bal-hist">
+                        <thead><tr><th>Когда</th><th>Кто</th>@foreach($bLines as $label)<th class="num">{{ $label }}</th>@endforeach<th>Комментарий</th></tr></thead>
+                        <tbody>
+                        @foreach($balance['history'] as $h)
+                            <tr>
+                                <td class="muted">{{ $h['at']?->format('d.m.Y H:i') }}</td>
+                                <td>{{ $h['by'] ?? 'администратор' }}</td>
+                                @foreach($bLines as $k => $label)<td @class(['num', 'bal-ch' => in_array($k, $h['changed'], true)])>{{ $bm($h['values'][$k]) }}</td>@endforeach
+                                <td class="wrap muted">{{ $h['note'] ?? '' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table></div>
+                </details>
+            @endif
         </div>
     @endif
 

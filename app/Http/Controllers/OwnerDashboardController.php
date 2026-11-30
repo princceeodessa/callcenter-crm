@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\OwnerPeriod;
 use App\Models\Deal;
+use App\Models\OwnerBalance as OwnerBalanceEntry;
 use App\Models\Purchase;
 use App\Models\WarehouseItem;
 use App\Models\WarehouseProduct;
 use App\Services\Owner\OwnerFeed;
+use App\Support\Sales\OwnerBalance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -134,7 +136,45 @@ class OwnerDashboardController extends Controller
             'expensesRecent' => \App\Models\ShopExpense::where('account_id', $accId)
                 ->whereBetween('spent_on', [$start->toDateString(), $end->toDateString()])
                 ->with('user:id,name')->orderByDesc('spent_on')->orderByDesc('id')->limit(8)->get(),
+            // «Вложения и поставщики» (30.11.2026): за всё время; вложено и поставщики вносят владелец/руководитель
+            'balance' => OwnerBalance::summary($accId),
+            'balanceEdit' => OwnerBalance::manages($user),
         ]);
+    }
+
+    /** Сохранить цифры «Вложения и поставщики»: новая строка истории, текущие = последняя */
+    public function saveBalance(Request $request)
+    {
+        $user = $request->user();
+        abort_unless(OwnerBalance::manages($user), 403);
+        $back = route('owner.dashboard', $request->only(['period', 'from', 'to'])).'#balance';
+
+        $values = [];
+        $errors = [];
+        foreach (OwnerBalance::LINES as $key => $label) {
+            $v = OwnerBalance::parse($request->input('values.'.$key));
+            if ($v === false) {
+                $errors['values.'.$key] = 'Нужна сумма в рублях, например 668 484';
+            } else {
+                $values[$key] = $v;
+            }
+        }
+        $note = trim((string) $request->input('note', ''));
+        if (mb_strlen($note) > 255) {
+            $errors['note'] = 'Комментарий — не длиннее 255 символов';
+        }
+        if ($errors) {
+            return redirect()->to($back)->withErrors($errors)->withInput();
+        }
+
+        if (OwnerBalance::values(OwnerBalance::current((int) $user->account_id)) === $values && $note === '') {
+            return redirect()->to($back)->with('balance_status', 'Изменений нет.');
+        }
+        OwnerBalanceEntry::create([
+            'account_id' => $user->account_id, 'values' => $values, 'note' => $note !== '' ? $note : null, 'user_id' => $user->id,
+        ]);
+
+        return redirect()->to($back)->with('balance_status', 'Цифры сохранены. Прежние остались в истории.');
     }
 
     /**
