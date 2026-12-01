@@ -459,3 +459,12 @@ details.bal-box .tbl-wrap{padding:0 6px 8px}
 .pf-basis span{font-size:12.5px;color:var(--muted)}
 .pf-debt{color:var(--neg);font-weight:600}
 .net-col{display:grid;gap:16px}
+/* «Прибыль: деньги получены» подробно (?report=profit, 01.12.2026) */
+.pf-basis .tm-more{margin-left:auto}
+.pd-kpis .sub .tag{margin-right:4px}
+table.t th.pd-sg,table.t td.pd-sg{color:var(--muted);background:color-mix(in srgb,var(--tile) 55%,transparent)}
+table.t td.pd-debt{color:var(--neg)}
+.pd-base{display:block;font-size:11px;margin-top:2px}
+.pd-num{padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;width:130px}
+.pd-num:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pd-more{display:flex;justify-content:center;padding:6px 0 14px}

@@ -36,6 +36,8 @@ class ContractProfit
         'vat' => ['НДС', '#f0b84c'],
         'usn' => ['УСН', '#e0607a'],
         'acquiring' => ['эквайринг', '#36c3c3'],
+        // только у завершённых: расход договоров до августа из истории договоров — без разбивки по видам
+        'other' => ['договоры до августа, без разбивки', '#cbd5e1'],
     ];
 
     private const DOWN = 'Итоги по прибыли договоров строятся в CRM БлагоДар';
@@ -122,6 +124,7 @@ class ContractProfit
             'contracts' => (int) ($r['contracts'] ?? 0),
             'incomplete' => (int) ($r['incomplete'] ?? 0),
             'revenue' => $money($r['revenue'] ?? null),
+            'costs' => $money($r['costs'] ?? null),
             'profit' => $money($r['profit'] ?? null),
             'margin' => $pct($r['margin_pct'] ?? null),
             // только у завершённых (basis=done): получено от заказчиков, они ещё должны, день завершения примерный, монтаж по ставке
@@ -129,7 +132,29 @@ class ContractProfit
             'debt' => $money($r['debt'] ?? null),
             'date_unknown' => (int) ($r['date_unknown'] ?? 0),
             'plan_works' => (int) ($r['plan_works'] ?? 0),
+            // договоры без строк заказов: в contracts/revenue/paid есть, в costs/profit — нет (они же в incomplete)
+            'no_costs' => (int) ($r['no_costs'] ?? 0),
         ];
+        $day = function ($v): ?string {
+            return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null;
+        };
+        // договоры завершённых (basis=done) — без заказчиков и адресов; свежие первыми
+        $items = collect((array) ($data['items'] ?? []))->filter(fn ($i) => is_array($i))->map(fn (array $i) => [
+            'base' => (string) ($i['base'] ?? ''),
+            'label' => (string) ($i['label'] ?? $i['base'] ?? ''),
+            'number' => (string) ($i['number'] ?? ''),
+            'contract_date' => $day($i['contractDate'] ?? null),
+            'done_at' => $day($i['doneAt'] ?? null),
+            'date_known' => (bool) ($i['dateKnown'] ?? true),
+            'revenue' => $money($i['revenue'] ?? null),
+            'paid' => $money($i['paid'] ?? null),
+            'costs' => $money($i['costs'] ?? null),
+            'profit' => $money($i['profit'] ?? null),
+            'margin' => $pct($i['margin_pct'] ?? null),
+            'measurer' => in_array($m = trim((string) ($i['measurer'] ?? '')), ['', 'Замерщик не определён'], true) ? null : $m,
+            'plan_works' => (bool) ($i['planWorks'] ?? false),
+            'url' => is_string($i['url'] ?? null) && str_starts_with($i['url'], 'https://') ? $i['url'] : null,
+        ])->sortBy(fn ($i) => [$i['done_at'] ?? '', $i['number']])->reverse()->values()->all();
         $kinds = [];
         foreach (self::KINDS as $k => [$label, $color]) {
             $v = $money($t['costs_by_kind'][$k] ?? null);
@@ -160,6 +185,7 @@ class ContractProfit
             // замерщики — от большего числа договоров к меньшему
             'by_measurer' => collect((array) ($data['by_measurer'] ?? []))->map(fn ($m) => ['measurer' => (string) ($m['measurer'] ?? '—')] + $row((array) $m))
                 ->sortByDesc(fn ($m) => [$m['contracts'], $m['revenue'] ?? 0])->values()->all(),
+            'items' => $items,
             'updated' => $updated,
             'stale' => $stale,
             'url' => is_string($data['url'] ?? null) && str_starts_with($data['url'], 'https://') ? $data['url'] : null,

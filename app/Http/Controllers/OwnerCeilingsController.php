@@ -48,6 +48,19 @@ class OwnerCeilingsController extends Controller
                 'back' => route('owner.ceilings', $request->only(['period', 'from', 'to'])),
             ]);
         }
+        // прибыль подробно за выбранный период: завершённые договоры (деньги получены) по месяцам, замерщикам, базам и каждый договор
+        if ($request->query('report') === 'profit') {
+            return view('owner.profit', [
+                'done' => ContractProfit::forPeriod($from, $to, 'done'),
+                'signed' => ContractProfitFill::apply(ContractProfit::forPeriod($from, $to), $from, $to),
+                'overhead' => self::overhead($from, $to),
+                'period' => $period,
+                'periods' => self::PERIODS,
+                'fromValue' => $from->format('Y-m-d'),
+                'toValue' => $to->copy()->subDay()->format('Y-m-d'),
+                'back' => route('owner.ceilings', $request->only(['period', 'from', 'to'])),
+            ]);
+        }
         // блоки CRM БлагоДар по одному (страница догружает их параллельно); blagodar — оба, для уже открытых страниц
         switch ($request->query('part')) {
             case 'profit':

@@ -168,17 +168,84 @@ class OwnerContractProfitTest extends TestCase
             $res = $this->page($this->owner());
             $res->assertSee('Заключено за период')->assertSee('8 406 366 ₽')
                 ->assertSee('Завершено за период — деньги получены')->assertSee('Завершено договоров')->assertSee('120')->assertSee('у 7 день завершения примерный')
-                ->assertSee('Получено денег')->assertSee('5 950 000 ₽')->assertSee('сумма договоров 6 100 000 ₽')->assertSee('заказчики должны 150 000 ₽')
-                ->assertSee('Потратили')->assertSee('3 500 000 ₽')->assertSee('монтаж по ставке, а не по факту, — у 12 договоров')
+                ->assertSee('Получено денег')->assertSee('5 950 000 ₽')->assertSee('сумма договоров 6 100 000 ₽')->assertSee('не видно оплаты в 1С 150 000 ₽')
+                ->assertSee('Потратили')->assertSee('3 500 000 ₽')->assertSee('монтаж по ставке, а не по выплатам, — у 12 договоров')
                 ->assertSee('Заработали')->assertSee('2 450 000 ₽')->assertSee('маржа 41,2% · хорошо')
                 ->assertSee('у 4 договоров в 1С не хватает цены или ставки')
                 // чистыми: по заключённым 3 546 166 − 280 619, по полученным 2 450 000 − 280 619
                 ->assertSee('Чистыми останется · по заключённым')->assertSee('3 265 547 ₽')
                 ->assertSee('Чистыми · по полученным деньгам')->assertSee('2 169 381 ₽')
-                ->assertDontSee('считаются в CRM БлагоДар');
+                ->assertDontSee('считаются в CRM БлагоДар')
+                // ссылка на подробную страницу — с тем же периодом
+                ->assertSee('Подробно: каждый договор')->assertSee('report=profit', false);
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    /** Ответ CRM БлагоДар на basis=done (01.12.2026): итоги, месяцы, замерщики и каждый договор */
+    private function doneAnswer(): string
+    {
+        $item = fn (array $o) => $o + ['base' => 'unf_10', 'label' => 'Закиров новая', 'dateKnown' => true, 'planWorks' => false];
+
+        return $this->answer([
+            'period' => ['basis' => 'done'],
+            'totals' => ['contracts' => 3, 'incomplete' => 1, 'no_costs' => 1, 'revenue' => '300000.00', 'paid' => '250000.00', 'debt' => '100000.00',
+                'costs' => '190000.00', 'profit' => '10000.00', 'margin_pct' => 4.0, 'date_unknown' => 0, 'plan_works' => 1,
+                'costs_by_kind' => ['installers' => '50000.00', 'materials' => '0', 'canvas' => '0', 'goods' => '0', 'departments' => '0', 'vat' => '0', 'usn' => '0', 'acquiring' => '0', 'other' => '140000.00']],
+            'by_month' => [
+                ['month' => '2026-10', 'title' => 'октябрь 2026', 'contracts' => 2, 'incomplete' => 0, 'no_costs' => 0, 'revenue' => '250000.00', 'paid' => '200000.00', 'debt' => '50000.00', 'costs' => '190000.00', 'profit' => '10000.00', 'margin_pct' => 5.0, 'plan_works' => 1],
+                ['month' => '2026-09', 'title' => 'сентябрь 2026', 'contracts' => 1, 'incomplete' => 1, 'no_costs' => 1, 'revenue' => '50000.00', 'paid' => '0.00', 'debt' => '50000.00', 'costs' => '0.00', 'profit' => '0.00', 'margin_pct' => null, 'plan_works' => 0],
+            ],
+            'by_measurer' => [
+                0 => ['measurer' => 'Зорин Саша', 'contracts' => 2, 'incomplete' => 0, 'revenue' => '250000.00', 'paid' => '200000.00', 'debt' => '50000.00', 'profit' => '10000.00', 'margin_pct' => 5.0, 'plan_works' => 1],
+                1 => ['measurer' => 'Замерщик не определён', 'contracts' => 1, 'incomplete' => 1, 'revenue' => '50000.00', 'paid' => '0.00', 'debt' => '50000.00', 'profit' => '0.00', 'margin_pct' => null, 'plan_works' => 0],
+            ],
+            'items' => [
+                $item(['base' => 'unf_18', 'label' => 'Закирова УНФ', 'number' => '302', 'contractDate' => '2026-05-26', 'doneAt' => '2026-10-12', 'revenue' => '200000.00', 'paid' => '150000.00',
+                    'costs' => '160000.00', 'profit' => '-10000.00', 'margin_pct' => -6.7, 'measurer' => 'Зорин Саша', 'planWorks' => true, 'url' => 'https://blagodar.test/onec-contracts?q=302']),
+                $item(['number' => '308', 'contractDate' => '2026-09-01', 'doneAt' => '2026-09-20', 'revenue' => '50000.00', 'paid' => '0.00',
+                    'costs' => null, 'profit' => null, 'margin_pct' => null, 'measurer' => null, 'url' => 'javascript:alert(1)']),
+                $item(['number' => '2867', 'contractDate' => '2026-10-01', 'doneAt' => '2026-10-15', 'revenue' => '50000.00', 'paid' => '50000.00',
+                    'costs' => '30000.00', 'profit' => '20000.00', 'margin_pct' => 40.0, 'measurer' => 'Зорин Саша', 'url' => 'https://blagodar.test/onec-contracts?q=2867']),
+            ],
+        ]);
+    }
+
+    /** «Подробно: каждый договор» (?report=profit) — завершённые за период: итоги, сравнение с заключёнными, месяцы, замерщики, базы, договоры с фильтрами */
+    public function test_profit_report_page(): void
+    {
+        config(['owner.contract_profit' => ['url' => 'https://blagodar.test', 'token' => 'secret-token-xyz']]);
+        Http::$fake = fn (string $method, string $url) => [200, str_contains($url, 'basis=done') ? $this->doneAnswer() : $this->answer()];
+        $owner = $this->owner();
+        $url = route('owner.ceilings', ['report' => 'profit', 'period' => 'custom', 'from' => '2026-10-01', 'to' => '2026-10-16']);
+        $res = $this->actingAs($owner)->get($url)->assertOk();
+        $html = $res->getContent();
+        $res->assertSee('Прибыль: деньги получены')->assertSee('Завершено договоров')->assertSee('Получено денег')->assertSee('250 000 ₽')
+            ->assertSee('из суммы договоров 300 000 ₽ · 83%')
+            ->assertSee('Не видно оплаты в 1С')->assertSee('100 000 ₽')->assertSee('у 2 договоров, из них у 1 — ни одной оплаты')
+            ->assertSee('у 1 договора в 1С нет строк заказов — в «заработали» не вошли')
+            // для сравнения — заключённые за тот же период
+            ->assertSee('Заключено за период')->assertSee('205')->assertSee('Заработаем по заключённым')->assertSee('3 546 166 ₽')
+            ->assertSee('По месяцам')->assertSee('Октябрь 2026')->assertSee('Сентябрь 2026')->assertSee('id="pd-bars"', false)
+            ->assertSee('Зорин Саша')->assertSee('не определён')
+            ->assertSee('Куда ушли деньги')->assertSee('договоры до августа, без разбивки')
+            ->assertSee('Закирова УНФ')->assertSee('href="https://blagodar.test/onec-contracts?q=302"', false)
+            ->assertSee('data-flags="debt loss plan"', false)->assertSee('нет строк')
+            ->assertSee('Не видно оплаты · 2')->assertSee('В минус · 1')->assertSee('Монтаж по ставке · 1');
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertStringNotContainsString('secret-token-xyz', $html);
+        $this->assertFalse(mb_stripos($html, 'заявк'));
+        // свежие первыми: 15.10 → 12.10 → 20.09
+        $this->assertTrue(strpos($html, '№ 2867') < strpos($html, '№ 302') && strpos($html, '№ 302') < strpos($html, '№ 308'));
+
+        // выдача basis=done ещё не умеет — слова, а не «заключено» под видом «получено»
+        $this->forget();
+        Http::$fake = fn () => [200, $this->answer()];
+        $this->actingAs($owner)->get($url)->assertOk()->assertSee('считаются в CRM БлагоДар')->assertDontSee('id="pd-list"', false);
+
+        // не владельцу всех бизнесов — нет
+        $this->actingAs(User::where('role', 'sneaker_head')->firstOrFail())->get($url)->assertForbidden();
     }
 
     public function test_no_totals_means_words_not_zeros(): void

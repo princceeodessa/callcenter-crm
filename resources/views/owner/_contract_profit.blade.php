@@ -84,7 +84,8 @@
         </div>
     @endif
 
-    <div class="pf-basis" id="profit-done"><b>Завершено за период — деньги получены</b><span>договоры, у которых все заказы в 1С «Завершен», по дню завершения</span></div>
+    <div class="pf-basis" id="profit-done"><b>Завершено за период — деньги получены</b><span>договоры, у которых все заказы в 1С «Завершен», по дню завершения</span>
+        @if($dnT)<a class="tm-more" href="{{ route('owner.ceilings', ['report' => 'profit'] + request()->only(['period', 'from', 'to'])) }}">Подробно: каждый договор →</a>@endif</div>
     @if($dnT)
         @php [$dnWord, $dnTone] = \App\Services\Owner\ContractProfit::verdict($dnT['margin']); @endphp
         <div class="kpis4 profit-kpis">
@@ -96,18 +97,20 @@
             <div class="card mini">
                 <div class="lbl">Получено денег</div>
                 <div class="val num">{{ $money($dnT['paid']) }}</div>
-                <div class="sub">сумма договоров {{ $money($dnT['revenue']) }}@if(($dnT['debt'] ?? 0) > 0) · <span class="pf-debt">заказчики должны {{ $money($dnT['debt']) }}</span>@endif</div>
+                <div class="sub">сумма договоров {{ $money($dnT['revenue']) }}@if(($dnT['debt'] ?? 0) >= 1) · <span class="pf-debt" title="сумма договоров минус полученное: часто оплата заведена в 1С без договора — не обязательно долг">не видно оплаты в 1С {{ $money($dnT['debt']) }}</span>@endif</div>
             </div>
             <div class="card mini">
                 <div class="lbl">Потратили</div>
                 <div class="val num">{{ $money($dnT['costs']) }}</div>
-                <div class="sub">{{ $dnT['plan_works'] > 0 ? 'монтаж по ставке, а не по факту, — у '.$n($dnT['plan_works']).' '.$plural($dnT['plan_works'], 'договора', 'договоров', 'договоров') : 'монтаж и эквайринг — по факту' }}</div>
+                <div class="sub">{{ $dnT['plan_works'] > 0 ? 'монтаж по ставке, а не по выплатам, — у '.$n($dnT['plan_works']).' '.$plural($dnT['plan_works'], 'договора', 'договоров', 'договоров') : 'монтаж — по выплатам бригадам' }}</div>
             </div>
             <div class="card mini">
                 <div class="lbl">Заработали</div>
                 <div class="val num {{ ($dnProfit ?? 0) < 0 ? 'neg' : '' }}">{{ $money($dnProfit) }}</div>
                 <div class="sub">@if($dnT['margin'] !== null)<span class="tag {{ $dnTone }}">маржа {{ $pfMargin($dnT['margin']) }} · {{ $dnWord }}</span>@endif</div>
-                @if($dnT['incomplete'] > 0)
+                @if($dnT['no_costs'] > 0)
+                    <div class="warn">у {{ $n($dnT['no_costs']) }} {{ $plural($dnT['no_costs'], 'договора', 'договоров', 'договоров') }} в 1С нет строк заказов — в «заработали» не вошли</div>
+                @elseif($dnT['incomplete'] > 0)
                     <div class="warn">у {{ $n($dnT['incomplete']) }} {{ $plural($dnT['incomplete'], 'договора', 'договоров', 'договоров') }} в 1С не хватает цены или ставки — на деле прибыль меньше</div>
                 @endif
             </div>
