@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Log;
  *    costs_by_kind:{installers, materials, canvas, goods, departments, vat, usn, acquiring}, departments:[{key,title,sum}]},
  *    by_month:[{month,title,contracts,incomplete,revenue,profit,margin_pct}], by_measurer:[{measurer,…}], url}
  *    Деньги — строки с точкой, проценты — числа или null. 401 — нет токена или неверный, 403 — выдача выключена.
+ *
+ * Два счёта (01.12.2026, владелец: «и просто заключённых, и именно полученных денег — по сути завершённых»):
+ * signed — заключено за период по дню договора (как было); done — завершено за период (все заказы договора «Завершен»)
+ * по дню завершения: получено денег (paid), заказчики должны (debt), заработали = получено − расход по факту.
+ * done — ?basis=done, задание их разработчику docs/agent/blagodar-contract-profit-done.md. Пока ответ без period.basis = done
+ * (выдача параметр не знает и отдаёт «заключено»), состояние pending — цифры «заключено» под видом «получено» не показываем.
  */
 class ContractProfit
 {
@@ -34,34 +40,42 @@ class ContractProfit
 
     private const DOWN = 'Итоги по прибыли договоров строятся в CRM БлагоДар';
 
-    /** Ответ без запроса в БлагоДар: из кэша (или «не настроено»); null — в кэше нет, нужен forPeriod(). */
-    public static function cached(Carbon $from, Carbon $toExclusive): ?array
+    private const DONE_PENDING = 'Завершённые договоры и полученные деньги считаются в CRM БлагоДар — появятся здесь, когда их выдача начнёт их отдавать.';
+
+    private static function key(Carbon $from, Carbon $to, string $basis): string
+    {
+        return 'owner.contract_profit.'.($basis === 'done' ? 'done.' : '').$from->toDateString().'.'.$to->toDateString();
+    }
+
+    /** Ответ без запроса в БлагоДар: из кэша (или «не настроено»); null — в кэше нет, нужен forPeriod(). basis: signed | done */
+    public static function cached(Carbon $from, Carbon $toExclusive, string $basis = 'signed'): ?array
     {
         $cfg = (array) config('owner.contract_profit');
         if (empty($cfg['url']) || empty($cfg['token'])) {
             return ['state' => 'off', 'message' => self::DOWN.' — здесь они появятся, когда будет подключена их выдача.'];
         }
-        $cached = Cache::get('owner.contract_profit.'.$from->toDateString().'.'.$toExclusive->copy()->subDay()->toDateString());
+        $cached = Cache::get(self::key($from, $toExclusive->copy()->subDay(), $basis === 'done' ? 'done' : 'signed'));
 
         return is_array($cached) ? $cached : null;
     }
 
-    /** @return array{state: string, message?: string, data?: array} state: off | error | ok */
-    public static function forPeriod(Carbon $from, Carbon $toExclusive): array
+    /** @return array{state: string, message?: string, data?: array} state: off | error | pending (done ещё не отдают) | ok */
+    public static function forPeriod(Carbon $from, Carbon $toExclusive, string $basis = 'signed'): array
     {
         $cfg = (array) config('owner.contract_profit');
         if (empty($cfg['url']) || empty($cfg['token'])) {
             return ['state' => 'off', 'message' => self::DOWN.' — здесь они появятся, когда будет подключена их выдача.'];
         }
         $to = $toExclusive->copy()->subDay();
-        $key = 'owner.contract_profit.'.$from->toDateString().'.'.$to->toDateString();
+        $basis = $basis === 'done' ? 'done' : 'signed';
+        $key = self::key($from, $to, $basis);
         $cached = Cache::get($key);
         if (is_array($cached)) {
             return $cached;
         }
 
-        $result = self::fetch(rtrim((string) $cfg['url'], '/'), (string) $cfg['token'], $from, $to);
-        Cache::put($key, $result, $result['state'] === 'ok' ? 600 : 60);
+        $result = self::fetch(rtrim((string) $cfg['url'], '/'), (string) $cfg['token'], $from, $to, $basis);
+        Cache::put($key, $result, in_array($result['state'], ['ok', 'pending'], true) ? 600 : 60);
 
         return $result;
     }
@@ -78,13 +92,13 @@ class ContractProfit
         };
     }
 
-    private static function fetch(string $base, string $token, Carbon $from, Carbon $to): array
+    private static function fetch(string $base, string $token, Carbon $from, Carbon $to, string $basis = 'signed'): array
     {
         try {
             [$status, $text] = Http::request('GET', $base.'/api/reports/contract-profit/summary?'.http_build_query([
                 'from' => $from->toDateString(),
                 'to' => $to->toDateString(),
-            ]), ['Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'], null, 20);
+            ] + ($basis === 'done' ? ['basis' => 'done'] : [])), ['Authorization' => 'Bearer '.$token, 'Accept' => 'application/json'], null, 20);
         } catch (\Throwable $e) {
             Log::warning('owner contract profit: no answer', ['error' => class_basename($e)]);
 
@@ -94,6 +108,9 @@ class ContractProfit
             return ['state' => 'error', 'message' => self::DOWN.'; '.($status === 403 ? 'их выдача сейчас выключена.' : 'доступ к ним не принят — нужен новый ключ.')];
         }
         $data = $status === 200 ? Http::json($text) : [];
+        if ($status === 200 && $basis === 'done' && ($data['period']['basis'] ?? null) !== 'done') {
+            return ['state' => 'pending', 'message' => self::DONE_PENDING];
+        }
         $t = $data['totals'] ?? null;
         if ($status !== 200 || ! is_array($t) || ! isset($t['revenue'], $t['profit'])) {
             return ['state' => 'error', 'message' => self::DOWN.'; сейчас они не пришли (ответ '.$status.').'];
@@ -107,6 +124,11 @@ class ContractProfit
             'revenue' => $money($r['revenue'] ?? null),
             'profit' => $money($r['profit'] ?? null),
             'margin' => $pct($r['margin_pct'] ?? null),
+            // только у завершённых (basis=done): получено от заказчиков, они ещё должны, день завершения примерный, монтаж по ставке
+            'paid' => $money($r['paid'] ?? null),
+            'debt' => $money($r['debt'] ?? null),
+            'date_unknown' => (int) ($r['date_unknown'] ?? 0),
+            'plan_works' => (int) ($r['plan_works'] ?? 0),
         ];
         $kinds = [];
         foreach (self::KINDS as $k => [$label, $color]) {

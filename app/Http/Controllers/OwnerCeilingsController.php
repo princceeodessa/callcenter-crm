@@ -51,7 +51,8 @@ class OwnerCeilingsController extends Controller
         // блоки CRM БлагоДар по одному (страница догружает их параллельно); blagodar — оба, для уже открытых страниц
         switch ($request->query('part')) {
             case 'profit':
-                return view('owner._contract_profit', ['profit' => ContractProfitFill::apply(ContractProfit::forPeriod($from, $to), $from, $to), 'overhead' => self::overhead($from, $to)]);
+                return view('owner._contract_profit', ['profit' => ContractProfitFill::apply(ContractProfit::forPeriod($from, $to), $from, $to),
+                    'done' => ContractProfit::forPeriod($from, $to, 'done'), 'overhead' => self::overhead($from, $to)]);
             case 'nonclosures':
                 return view('owner._nonclosures', ['nonclosures' => NonClosureSummary::forPeriod($from, $to)]);
             case 'terminations':
@@ -62,10 +63,16 @@ class OwnerCeilingsController extends Controller
             case 'headwork':
                 return view('owner._head_work', ['headwork' => HeadWork::forPeriod($from, $to)]);
             case 'blagodar':
-                return view('owner._blagodar_blocks', ['profit' => ContractProfitFill::apply(ContractProfit::forPeriod($from, $to), $from, $to), 'nonclosures' => NonClosureSummary::forPeriod($from, $to), 'overhead' => self::overhead($from, $to)]);
+                return view('owner._blagodar_blocks', ['profit' => ContractProfitFill::apply(ContractProfit::forPeriod($from, $to), $from, $to),
+                    'done' => ContractProfit::forPeriod($from, $to, 'done'), 'nonclosures' => NonClosureSummary::forPeriod($from, $to), 'overhead' => self::overhead($from, $to)]);
         }
         // CRM БлагоДар отвечает по 3–5 с: нет ответа в кэше — страница открывается без него, блоки догружаются следом
         $profit = ContractProfitFill::apply(ContractProfit::cached($from, $to), $from, $to);
+        // завершённые договоры (деньги получены) — тем же блоком: нет в кэше — блок догрузится целиком
+        $done = ContractProfit::cached($from, $to, 'done');
+        if ($done === null) {
+            $profit = null;
+        }
         $nonclosures = NonClosureSummary::cached($from, $to);
         $headwork = HeadWork::cached($from, $to);
         $terminations = ContractTerminations::cached($from, $to);
@@ -89,6 +96,7 @@ class OwnerCeilingsController extends Controller
             'headwork' => $headwork,
             // прибыль договоров — готовые итоги CRM БлагоДар (страница и так только владельца всех бизнесов)
             'profit' => $profit,
+            'done' => $done,
             // расторжения договоров — из 1С через CRM БлагоДар (под прибылью договоров)
             'terminations' => $terminations,
             'terminationMonths' => $terminationMonths,

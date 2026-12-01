@@ -17,6 +17,11 @@
     // общие расходы сверх расходов договоров (App\Services\Owner\Overhead) — «Чистыми останется»
     $overhead ??= null;
     $net = $pfT && $overhead && $overhead['days'] > 0 ? (float) $pfT['profit'] - (float) $overhead['total'] : null;
+    // завершённые за период — деньги получены (01.12.2026): ContractProfit basis=done; пока CRM БлагоДар их не отдаёт — словами
+    $done ??= null;
+    $dnT = ($done['state'] ?? null) === 'ok' ? ($done['data']['totals'] ?? null) : null;
+    $dnProfit = $dnT && $dnT['profit'] !== null ? (float) $dnT['profit'] : null;
+    $netDone = $dnProfit !== null && $net !== null ? $dnProfit - (float) $overhead['total'] : null;
     // досчёт у нас строк без ставки или цены закупки (App\Services\Owner\ContractProfitFill)
     $fill = $pf['fill'] ?? null;
     $sharePct = fn ($v) => number_format((float) $v * 100, 1, ',', ' ').'%';
@@ -31,7 +36,7 @@
     };
 @endphp
 <div class="sec" id="profit"><h2>Прибыль договоров</h2>
-    <span class="note">по дню договора · итоги CRM БлагоДар@if($pf && $pf['updated']) · 1С на {{ $pf['updated']->format($pf['updated']->isToday() ? 'H:i' : 'd.m H:i') }}@endif</span>
+    <span class="note">заключённые и завершённые договоры · итоги CRM БлагоДар@if($pf && $pf['updated']) · 1С на {{ $pf['updated']->format($pf['updated']->isToday() ? 'H:i' : 'd.m H:i') }}@endif</span>
 </div>
 @if(($profit['state'] ?? 'off') !== 'ok')
     <div class="card empty-card">{{ $profit['message'] }}</div>
@@ -39,6 +44,7 @@
     @foreach($pf['stale'] as $warn)
         <div class="card empty-card bad">Данные могут быть устаревшими: {{ $warn }}</div>
     @endforeach
+    <div class="pf-basis"><b>Заключено за период</b><span>по дню договора — эти деньги ещё придут</span></div>
     <div class="kpis4 profit-kpis">
         <div class="card mini">
             <div class="lbl">Договоров</div>
@@ -78,13 +84,54 @@
         </div>
     @endif
 
+    <div class="pf-basis" id="profit-done"><b>Завершено за период — деньги получены</b><span>договоры, у которых все заказы в 1С «Завершен», по дню завершения</span></div>
+    @if($dnT)
+        @php [$dnWord, $dnTone] = \App\Services\Owner\ContractProfit::verdict($dnT['margin']); @endphp
+        <div class="kpis4 profit-kpis">
+            <div class="card mini">
+                <div class="lbl">Завершено договоров</div>
+                <div class="val num">{{ $n($dnT['contracts']) }}</div>
+                <div class="sub">{{ $dnT['date_unknown'] > 0 ? 'у '.$n($dnT['date_unknown']).' день завершения примерный' : 'по дню завершения' }}</div>
+            </div>
+            <div class="card mini">
+                <div class="lbl">Получено денег</div>
+                <div class="val num">{{ $money($dnT['paid']) }}</div>
+                <div class="sub">сумма договоров {{ $money($dnT['revenue']) }}@if(($dnT['debt'] ?? 0) > 0) · <span class="pf-debt">заказчики должны {{ $money($dnT['debt']) }}</span>@endif</div>
+            </div>
+            <div class="card mini">
+                <div class="lbl">Потратили</div>
+                <div class="val num">{{ $money($dnT['costs']) }}</div>
+                <div class="sub">{{ $dnT['plan_works'] > 0 ? 'монтаж по ставке, а не по факту, — у '.$n($dnT['plan_works']).' '.$plural($dnT['plan_works'], 'договора', 'договоров', 'договоров') : 'монтаж и эквайринг — по факту' }}</div>
+            </div>
+            <div class="card mini">
+                <div class="lbl">Заработали</div>
+                <div class="val num {{ ($dnProfit ?? 0) < 0 ? 'neg' : '' }}">{{ $money($dnProfit) }}</div>
+                <div class="sub">@if($dnT['margin'] !== null)<span class="tag {{ $dnTone }}">маржа {{ $pfMargin($dnT['margin']) }} · {{ $dnWord }}</span>@endif</div>
+                @if($dnT['incomplete'] > 0)
+                    <div class="warn">у {{ $n($dnT['incomplete']) }} {{ $plural($dnT['incomplete'], 'договора', 'договоров', 'договоров') }} в 1С не хватает цены или ставки — на деле прибыль меньше</div>
+                @endif
+            </div>
+        </div>
+    @else
+        <div class="card empty-card">{{ $done['message'] ?? 'Завершённые договоры и полученные деньги считаются в CRM БлагоДар — появятся здесь, когда их выдача начнёт их отдавать.' }}</div>
+    @endif
+
     @if($net !== null)
         <div class="card net-card">
-            <div class="net-main">
-                <div class="lbl">Чистыми останется</div>
-                <div class="val num {{ $net < 0 ? 'neg' : '' }}">{{ $money($net) }}</div>
-                <div class="sub">заработаем {{ $money($pfT['profit']) }} − общие расходы {{ $money($overhead['total']) }}
-                    за {{ $overhead['days'] }} {{ $plural($overhead['days'], 'день', 'дня', 'дней') }}</div>
+            <div class="net-col">
+                <div class="net-main">
+                    <div class="lbl">Чистыми останется{{ $netDone !== null ? ' · по заключённым' : '' }}</div>
+                    <div class="val num {{ $net < 0 ? 'neg' : '' }}">{{ $money($net) }}</div>
+                    <div class="sub">заработаем {{ $money($pfT['profit']) }} − общие расходы {{ $money($overhead['total']) }}
+                        за {{ $overhead['days'] }} {{ $plural($overhead['days'], 'день', 'дня', 'дней') }}</div>
+                </div>
+                @if($netDone !== null)
+                    <div class="net-main">
+                        <div class="lbl">Чистыми · по полученным деньгам</div>
+                        <div class="val num {{ $netDone < 0 ? 'neg' : '' }}">{{ $money($netDone) }}</div>
+                        <div class="sub">заработали {{ $money($dnProfit) }} − те же общие расходы</div>
+                    </div>
+                @endif
             </div>
             <div class="net-list">
                 @foreach($overhead['items'] as $it)

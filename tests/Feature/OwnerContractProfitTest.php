@@ -23,6 +23,14 @@ class OwnerContractProfitTest extends TestCase
 
     private const KEY = 'owner.contract_profit.2026-10-01.2026-10-16';
 
+    private const DONE_KEY = 'owner.contract_profit.done.2026-10-01.2026-10-16';
+
+    private function forget(): void
+    {
+        Cache::forget(self::KEY);
+        Cache::forget(self::DONE_KEY);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,13 +38,13 @@ class OwnerContractProfitTest extends TestCase
         $pipeline = DB::table('pipelines')->insertGetId(['account_id' => $acc, 'name' => 'Колл-центр', 'is_default' => 1, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('pipeline_stages')->insert(['account_id' => $acc, 'pipeline_id' => $pipeline, 'name' => 'Замер назначен', 'sort' => 40, 'is_final' => 0, 'created_at' => now(), 'updated_at' => now()]);
         config(['owner.ceilings_account_id' => $acc, 'owner.nonclosures' => ['url' => null, 'token' => null]]);
-        Cache::forget(self::KEY);
+        $this->forget();
     }
 
     protected function tearDown(): void
     {
         Http::$fake = null;
-        Cache::forget(self::KEY);
+        $this->forget();
         parent::tearDown();
     }
 
@@ -84,7 +92,9 @@ class OwnerContractProfitTest extends TestCase
         $calls = 0;
         Http::$fake = function (string $method, string $url, array $headers) use (&$calls) {
             $calls++;
-            $this->assertSame('https://blagodar.test/api/reports/contract-profit/summary?from=2026-10-01&to=2026-10-16', $url);
+            // заключено — как было; завершено — тем же адресом с basis=done
+            $this->assertContains($url, ['https://blagodar.test/api/reports/contract-profit/summary?from=2026-10-01&to=2026-10-16',
+                'https://blagodar.test/api/reports/contract-profit/summary?from=2026-10-01&to=2026-10-16&basis=done']);
             $this->assertSame('Bearer secret-token-xyz', $headers['Authorization']);
 
             return [200, $this->answer()];
@@ -98,19 +108,22 @@ class OwnerContractProfitTest extends TestCase
             ->assertSee('у 39 договоров в 1С не хватает цены или ставки — на деле прибыль меньше')
             ->assertSee('Куда уходят деньги')->assertSee('монтажники')->assertSee('2 091 065 ₽')->assertSee('Отдел документов 214 362 ₽')
             ->assertSee('Мокрушин Сергей')->assertSee('41,5% · хорошо')->assertSee('-5,0% · убыток')->assertSee('Без цены в 1С')
-            ->assertSee('Подробно в CRM БлагоДар')->assertSee('href="https://blagodar.test/reports/contract"', false);
+            ->assertSee('Подробно в CRM БлагоДар')->assertSee('href="https://blagodar.test/reports/contract"', false)
+            // выдача basis=done ещё не знает — ответила «заключено»: его под видом «получено» не показываем
+            ->assertSee('Заключено за период')->assertSee('Завершено за период — деньги получены')
+            ->assertSee('Завершённые договоры и полученные деньги считаются в CRM БлагоДар')->assertDontSee('Получено денег');
         // на самой странице (ответ уже в кэше) — блок сразу и пункт меню
         $this->actingAs($owner)->get(route('owner.ceilings', ['period' => 'custom', 'from' => '2026-10-01', 'to' => '2026-10-16']))
             ->assertOk()->assertSee('Заработаем')->assertSee('href="#profit"', false);
         $res->assertDontSee('По месяцам');                    // период в пределах месяца
         $this->assertStringNotContainsString('secret-token-xyz', $html);
 
-        // 10 минут ответ — из памяти
+        // 10 минут ответ — из памяти (оба: заключено и завершено)
         $this->page($owner);
-        $this->assertSame(1, $calls);
+        $this->assertSame(2, $calls);
 
         // период шире месяца — таблица по месяцам
-        Cache::forget(self::KEY);
+        $this->forget();
         Http::$fake = fn () => [200, $this->answer(['by_month' => [1 => ['month' => '2026-09', 'title' => 'сентябрь 2026', 'contracts' => 300, 'incomplete' => 0, 'revenue' => '1.00', 'profit' => '1.00', 'margin_pct' => 12.0]],
             'stale' => ['1С не обновлялась больше суток']])];
         $this->page($owner)->assertSee('По месяцам')->assertSee('Сентябрь 2026')->assertSee('12,0% · мало')
@@ -138,6 +151,36 @@ class OwnerContractProfitTest extends TestCase
         }
     }
 
+    /** Завершено за период — деньги получены (01.12.2026): выдача ответила на basis=done по-новому — плитки и «чистыми» двумя цифрами */
+    public function test_done_contracts_money_received(): void
+    {
+        Carbon::setTestNow('2026-10-26 12:00:00');
+        DB::table('owner_marketing_daily')->where('day', '>=', '2026-10-01')->where('day', '<', '2026-10-17')->delete();
+        config(['owner.contract_profit' => ['url' => 'https://blagodar.test', 'token' => 't'], 'owner.overhead' => ['cashiers_per_day' => 4700, 'monthly' => [
+            'marketing' => ['Маркетинг', 300000], 'radio' => ['Радио', 68000], 'newspapers' => ['Газеты', 20000], 'dgis' => ['2ГИС', 10000],
+        ]]]);
+        Http::$fake = fn (string $method, string $url) => [200, str_contains($url, 'basis=done') ? $this->answer([
+            'period' => ['basis' => 'done'],
+            'totals' => ['contracts' => 120, 'incomplete' => 4, 'revenue' => '6100000.00', 'paid' => '5950000.00', 'debt' => '150000.00',
+                'costs' => '3500000.00', 'profit' => '2450000.00', 'margin_pct' => 41.2, 'date_unknown' => 7, 'plan_works' => 12],
+        ]) : $this->answer()];
+        try {
+            $res = $this->page($this->owner());
+            $res->assertSee('Заключено за период')->assertSee('8 406 366 ₽')
+                ->assertSee('Завершено за период — деньги получены')->assertSee('Завершено договоров')->assertSee('120')->assertSee('у 7 день завершения примерный')
+                ->assertSee('Получено денег')->assertSee('5 950 000 ₽')->assertSee('сумма договоров 6 100 000 ₽')->assertSee('заказчики должны 150 000 ₽')
+                ->assertSee('Потратили')->assertSee('3 500 000 ₽')->assertSee('монтаж по ставке, а не по факту, — у 12 договоров')
+                ->assertSee('Заработали')->assertSee('2 450 000 ₽')->assertSee('маржа 41,2% · хорошо')
+                ->assertSee('у 4 договоров в 1С не хватает цены или ставки')
+                // чистыми: по заключённым 3 546 166 − 280 619, по полученным 2 450 000 − 280 619
+                ->assertSee('Чистыми останется · по заключённым')->assertSee('3 265 547 ₽')
+                ->assertSee('Чистыми · по полученным деньгам')->assertSee('2 169 381 ₽')
+                ->assertDontSee('считаются в CRM БлагоДар');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_no_totals_means_words_not_zeros(): void
     {
         $owner = $this->owner();
@@ -146,11 +189,11 @@ class OwnerContractProfitTest extends TestCase
 
         config(['owner.contract_profit' => ['url' => 'https://blagodar.test', 'token' => 't']]);
         foreach ([401 => 'нужен новый ключ', 403 => 'их выдача сейчас выключена', 500 => 'сейчас они не пришли'] as $status => $text) {
-            Cache::forget(self::KEY);
+            $this->forget();
             Http::$fake = fn () => [$status, '{"message":"no"}'];
             $this->page($owner)->assertSee('Итоги по прибыли договоров строятся в CRM БлагоДар')->assertSee($text)->assertDontSee('Заработаем');
         }
-        Cache::forget(self::KEY);
+        $this->forget();
         Http::$fake = fn () => throw new \RuntimeException('Сеть: timeout');
         $this->page($owner)->assertSee('сейчас она не ответила')->assertDontSee('Заработаем');
     }
@@ -173,7 +216,7 @@ class OwnerContractProfitTest extends TestCase
         // фрагмент сходил в БлагоДар; дальше страница рисует блоки сразу, из кэша
         $this->page($owner)->assertSee('Заработаем')->assertDontSee('<html', false);
         $this->actingAs($owner)->get($url)->assertOk()->assertSee('Заработаем')->assertDontSee('class="bd-lazy"', false);
-        $this->assertSame(1, $calls);
+        $this->assertSame(2, $calls);   // заключено + завершено
     }
 
     public function test_measurers_sorted_by_contracts(): void
