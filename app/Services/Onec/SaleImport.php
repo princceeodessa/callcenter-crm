@@ -146,6 +146,21 @@ class SaleImport
 
     private function applySale(int $accountId, OnecSaleImport $rec, ?float $cert = null, ?string $extra = null): void
     {
+        // 02.12.2026: белую пару уже продали в CRM «мимо 1С» (в 1С не пробивалось), чек пробили позже — это та же продажа
+        if ($out = $this->soldOutside1c($accountId, $rec)) {
+            $diff = abs((float) $out->amount - (float) $rec->amount) >= 0.01;
+            DealActivity::create([
+                'account_id' => $accountId, 'deal_id' => $out->id, 'author_user_id' => null, 'type' => 'system',
+                'body' => 'Чек 1С: '.(OnecSaleImport::TYPE_LABELS[$rec->doc_type] ?? $rec->doc_type).' № '.$rec->onec_number
+                    .' от '.$rec->onec_date->format('d.m.Y H:i').' · '.$rec->card_name.' — эту продажу внесли в CRM мимо 1С, теперь она пробита в 1С; второй раз не списано'
+                    .($diff ? ' (в 1С '.number_format((float) $rec->amount, 0, ',', ' ').' ₽, в CRM '.number_format((float) $out->amount, 0, ',', ' ').' ₽)' : ''),
+            ]);
+            $rec->deal_id = $out->id;
+            $rec->status = 'linked';
+            $rec->note = mb_substr('продажа уже была в CRM мимо 1С (сделка #'.$out->id.') — чек привязан к ней, второй раз не списано'.($diff ? '; суммы разные' : ''), 0, 255);
+
+            return;
+        }
         [$item, $how, $mark] = $this->findItem($accountId, $rec);
         if (! $item && ($dup = $this->alreadySoldInCrm($accountId, $rec))) {
             DealActivity::create([
@@ -343,6 +358,47 @@ class SaleImport
             ->where('sold_quantity', $rec->qty)->where('amount', $rec->amount)
             ->whereBetween('stock_deducted_at', [$rec->onec_date->copy()->subDays(30), $rec->onec_date->copy()->addDay()])
             ->whereNotIn('id', $withCheck)->orderByDesc('stock_deducted_at')->first();
+    }
+
+    /**
+     * Белая продажа, внесённая в CRM «мимо 1С» (deals.white_outside_1c), ещё без чека 1С: та же пара (по коду маркировки,
+     * иначе артикул и размер — или соседний полуразмер, как у «Пойзона»), то же количество, за 30 дней до чека.
+     * Остаток на складе не важен: пару уже списали этой продажей. Из нескольких — ближе по размеру, по сумме, раньше.
+     */
+    private function soldOutside1c(int $accountId, OnecSaleImport $rec): ?Deal
+    {
+        $gapOf = [];
+        $mark = $rec->marking_key ? $this->markFor($accountId, $rec->marking_key) : null;
+        if ($mark && $mark->warehouse_item_id) {
+            $gapOf[$mark->warehouse_item_id] = 0.0;
+        } else {
+            [$article, $size] = self::articleAndSize((string) $rec->card_name);
+            if ($article === '') {
+                return null;
+            }
+            $itemIds = Purchase::withoutGlobalScopes()->where('account_id', $accountId)->where('is_white', true)
+                ->whereRaw('UPPER(TRIM(article)) = ?', [mb_strtoupper($article)])->whereNotNull('warehouse_item_id')
+                ->distinct()->pluck('warehouse_item_id')->all();
+            foreach (WarehouseItem::withoutGlobalScopes()->where('account_id', $accountId)->whereIn('id', $itemIds ?: [0])->get() as $i) {
+                $s = self::sizeNumber((string) $i->size);
+                $gap = $size === null ? 0.0 : ($s === null ? INF : abs($s - $size));
+                if ($gap <= 0.5) {
+                    $gapOf[$i->id] = $gap;
+                }
+            }
+        }
+        if ($gapOf === []) {
+            return null;
+        }
+        $withCheck = OnecSaleImport::withoutGlobalScopes()->where('account_id', $accountId)->whereNotNull('deal_id')->select('deal_id');
+
+        return Deal::withoutGlobalScopes()->where('account_id', $accountId)->where('white_outside_1c', true)
+            ->whereIn('warehouse_item_id', array_keys($gapOf))
+            ->whereNotNull('stock_deducted_at')->whereNull('returned_at')->where('sold_quantity', $rec->qty)
+            ->whereBetween('stock_deducted_at', [$rec->onec_date->copy()->subDays(30), $rec->onec_date->copy()->addDay()])
+            ->whereNotIn('id', $withCheck)->get()
+            ->sortBy(fn (Deal $d) => [$gapOf[$d->warehouse_item_id] ?? INF, abs((float) $d->amount - (float) $rec->amount), (string) $d->stock_deducted_at])
+            ->first();
     }
 
     private static function sizeLabel(float $size): string

@@ -53,8 +53,12 @@ class OnecSalesController extends Controller
         // С 13.10.2026 белые пары продают в 1С чеками — станция привозит их сюда
         $imports = OnecSaleImport::where('account_id', $accId)->with('deal.warehouseItem')
             ->orderByDesc('onec_date')->orderByDesc('id')->limit(150)->get();
+        // Белые пары, проданные в CRM «мимо 1С» (в 1С не пробивалось, 02.12.2026) и ещё не пробитые в 1С чеком
+        $outside = Deal::where('account_id', $accId)->where('white_outside_1c', true)->whereNotNull('stock_deducted_at')->whereNull('returned_at')
+            ->whereNotIn('id', OnecSaleImport::where('account_id', $accId)->whereNotNull('deal_id')->select('deal_id'))
+            ->with(['warehouseItem', 'responsible:id,name'])->orderByDesc('stock_deducted_at')->get();
 
-        return view('onec.index', compact('connection', 'start', 'docs', 'queue', 'queueDeals', 'cancelled', 'cooling', 'ambiguous', 'noPayment', 'imports'));
+        return view('onec.index', compact('connection', 'start', 'docs', 'queue', 'queueDeals', 'cancelled', 'cooling', 'ambiguous', 'noPayment', 'imports', 'outside'));
     }
 
     /** Белая/серая и способ оплаты у проданной пары (из карточки сделки и со страницы 1С). */

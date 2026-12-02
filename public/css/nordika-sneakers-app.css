@@ -350,3 +350,10 @@ a.ns-kpi.ns-exp-owed:hover{border-color:var(--accent)}
 .ns-cert-co>summary::-webkit-details-marker{display:none}
 .ns-cert-co>summary::before{content:'▸';color:var(--muted);font-size:12px;transition:transform .15s}
 .ns-cert-co[open]>summary::before{transform:rotate(90deg)}
+/* «В 1С не пробито — продать в CRM» — быстрая продажа белой пары (02.12.2026) */
+.ns-wcrm{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px dashed var(--line);border-radius:12px;margin:-6px 0 14px;cursor:pointer;font-size:13px;line-height:1.4}
+.ns-wcrm input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--accent);cursor:pointer}
+.ns-wcrm b{display:block;font-weight:700}
+.ns-wcrm small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ns-wcrm:has(input:checked){border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.ns-tag.ns-out1c{background:rgba(245,158,11,.14);color:#b45309}

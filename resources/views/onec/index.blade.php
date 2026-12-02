@@ -50,6 +50,30 @@
     @endif
 </div>
 
+{{-- 02.12.2026: белые пары, проданные в CRM «мимо 1С» — в 1С не пробивалось; пробьют чек позже — строка уйдёт сама --}}
+@if($outside->isNotEmpty())
+    <div class="ns-panel ns-oc-block" style="overflow:hidden;margin-top:14px">
+        <div class="ns-panel-pad" style="padding-bottom:6px"><div class="ns-sec-h">Проданы в CRM, в 1С не пробиты <span class="ns-tag ns-out1c">{{ $outside->count() }}</span>
+            <span class="ns-grow"></span><span class="ns-muted" style="font-size:12.5px;font-weight:500">на {{ $rub($outside->sum('amount')) }}</span></div>
+            <div class="ns-note" style="margin:4px 0 0">Белые пары, которые продавцы продали в CRM с отметкой «В 1С не пробито». Пробьёте чек в 1С — он привяжется к этой продаже, пара второй раз не спишется, строка отсюда уйдёт.</div></div>
+        <div style="overflow-x:auto"><table class="ns-tbl">
+            <thead><tr><th>Когда</th><th>Пара</th><th class="ns-num">Сумма</th><th>Оплата</th><th>Кто</th><th>Сделка</th></tr></thead>
+            <tbody>
+            @foreach($outside as $d)
+                <tr>
+                    <td class="ns-muted">{{ $d->stock_deducted_at->format('d.m H:i') }}</td>
+                    <td>{{ $d->warehouseItem?->display_name ?? $d->title }}</td>
+                    <td class="ns-num"><b>{{ $rub($d->amount) }}</b></td>
+                    <td class="ns-muted">{{ $d->payment_method ? (\App\Models\Deal::PAYMENT_METHODS[$d->payment_method] ?? $d->payment_method) : '—' }}</td>
+                    <td class="ns-muted">{{ $d->responsible?->name ?? '—' }}</td>
+                    <td><a class="ns-link" href="{{ route('deals.show', $d) }}">#{{ $d->id }}</a></td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+    </div>
+@endif
+
 <div class="ns-note" style="margin:18px 0 10px">Ниже — выгрузка продаж из CRM в 1С, как было до 13.10.2026 (сейчас выключена).</div>
 
 @if($ambiguous->isNotEmpty())

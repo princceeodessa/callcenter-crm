@@ -109,7 +109,7 @@
                         @php
                             $av = max(0, $s['available']);
                             $onlyWhite = $s['white'] > 0 && $s['other'] <= 0;
-                            $wTip = $s['white'] > 0 ? ($s['other'] > 0 ? 'Белых '.$s['white'].', серых '.$s['other'].' — здесь продаётся серая, белые — через 1С' : 'Белая пара — продаётся через 1С (чек на кассе)') : '';
+                            $wTip = $s['white'] > 0 ? ($s['other'] > 0 ? 'Белых '.$s['white'].', серых '.$s['other'].' — здесь продаётся серая, белые — через 1С' : 'Белая пара — продаётся через 1С (чек на кассе); не пробивается в 1С — можно продать здесь с отметкой') : '';
                         @endphp
                         @if($av > 0)
                             <button type="button" @class(['ns-sz', 'ns-low' => $av === 1]) data-item="{{ $s['id'] }}" data-size="{{ $s['size'] }}" data-price="{{ $s['price'] ?? '' }}" data-avail="{{ $av }}" data-white="{{ $s['white'] }}" data-other="{{ $s['other'] }}" @if($s['cost'] !== null) data-cost="{{ $s['cost'] }}" @endif @if($wTip) title="{{ $wTip }}" @endif><b>{{ $s['size'] }}</b><small><i></i>{{ $av }} шт</small>@if($onlyWhite)<span class="ns-w1c">1С</span>@endif</button>
@@ -146,7 +146,8 @@
                         {!! $pimg($s['image'], $s['brand'], 'ns-xs') !!}
                         <div class="ns-rr-m"><div class="ns-rr-n">{{ $s['name'] }}</div>
                             <div class="ns-rr-s">{{ $s['at']->format('H:i') }}@if($s['size'] !== null)<span class="ns-rr-sz">р. {{ $s['size'] }}{{ $s['qty'] > 1 ? ' × '.$s['qty'] : '' }}</span>@endif
-                                @if(! $s['amount'])<span class="ns-tag ns-warn">цена не указана</span>@endif</div></div>
+                                @if(! $s['amount'])<span class="ns-tag ns-warn">цена не указана</span>@endif
+                                @if($s['outside_1c'])<span class="ns-tag ns-out1c" title="Белая пара продана в CRM: в 1С не пробита">мимо 1С</span>@endif</div></div>
                         <div class="ns-rr-r"><b>{{ $rub($s['amount']) }}</b>@if($s['profit'] !== null)<small class="{{ $s['profit'] < 0 ? 'ns-dn' : 'ns-up' }}">{{ $sgn($s['profit']) }}</small>@endif</div>
                         <div class="ns-rr-a">
                             <a class="ns-ib" title="Чек" href="{{ route('deals.receipt', $s['id']) }}" target="_blank" rel="noopener" data-print><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></a>
@@ -175,7 +176,10 @@
         <div class="ns-sb-t"><b id="nsSbName"></b><span>Размер <b id="nsSbSize"></b> · в наличии <b id="nsSbAvail"></b> · <span class="ns-mono" id="nsSbArt"></span></span></div>
         <button class="ns-m-x" type="button" data-sb-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="ns-sb-b">
-        <div class="ns-flash ns-warn" id="wNote" hidden>{!! $ui::icon('x', 'ns-sm') !!}<span>Белая пара продаётся через 1С (чек на кассе), а не здесь — продажа подтянется в CRM сама.</span></div>
+        <div class="ns-flash ns-warn" id="wNote" hidden>{!! $ui::icon('x', 'ns-sm') !!}<span>Белая пара — её пробивают в 1С (чек на кассе), продажа подтянется в CRM сама. Не пробивается в 1С — отметьте ниже и продайте здесь.</span></div>
+        {{-- 02.12.2026: в 1С пробить не вышло — продавец сам продаёт белую пару в CRM; в 1С из CRM она не уходит --}}
+        <label class="ns-wcrm" id="wCrm" hidden><input type="checkbox" name="white_crm" value="1" id="wCrmCb">
+            <span><b>В 1С не пробито — продать в CRM</b><small>продажа запишется белой и в 1С из CRM не уйдёт; пробьёте чек в 1С позже — он привяжется к этой продаже, вторая пара не спишется</small></span></label>
         <div class="ns-flash ns-info" id="nsSbMixed" hidden><span></span></div>
         <div class="ns-sb-row">
             <div class="ns-field"><label>Кол-во</label><div class="ns-step"><button type="button" data-d="-1" aria-label="Меньше">−</button><input name="qty" id="nsSbQ" type="number" value="1" min="1"><button type="button" data-d="1" aria-label="Больше">+</button></div></div>
@@ -334,6 +338,8 @@
         upd();
     }));
     const onlyWhite = () => tile && +tile.dataset.white > 0 && +tile.dataset.other <= 0;
+    const wCb = $('wCrmCb');
+    wCb.addEventListener('change', () => upd());
     const upd = () => {
         if (!tile) return;
         const max = +tile.dataset.avail;
@@ -349,8 +355,9 @@
         }
         html += certInfo(total);
         $('nsSbSum').innerHTML = html;
-        go.innerHTML = '<svg class="ns-icon ns-sm" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>' + (price ? 'Продать за ' + rub(total) : 'Продать');
-        go.disabled = onlyWhite();
+        const crm = onlyWhite() && wCb.checked;
+        go.innerHTML = '<svg class="ns-icon ns-sm" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>' + (price ? 'Продать за ' + rub(total) : 'Продать') + (crm ? ' · мимо 1С' : '');
+        go.disabled = onlyWhite() && !wCb.checked;
     };
     const openSell = (t) => {
         const row = t.closest('.ns-prow');
@@ -369,6 +376,8 @@
         certNoms.forEach((el) => { el.querySelector('input').value = 0; el.querySelector('i').textContent = 0; el.classList.remove('ns-on'); });
         pi.value = t.dataset.price || '';
         $('wNote').hidden = !onlyWhite();
+        $('wCrm').hidden = !onlyWhite();
+        wCb.checked = false;
         const mixed = $('nsSbMixed');
         mixed.hidden = !(+t.dataset.white > 0 && +t.dataset.other > 0);
         if (!mixed.hidden) mixed.querySelector('span').textContent = 'Белых ' + t.dataset.white + ', серых ' + t.dataset.other + ' — здесь продаётся серая, белые — через 1С.';
@@ -397,7 +406,7 @@
     }));
     bar.addEventListener('submit', (e) => {
         if (!$('nsSbItem').value) { e.preventDefault(); return; }
-        if (onlyWhite()) { e.preventDefault(); ns.toast('Белая пара продаётся через 1С (чек на кассе), а не в CRM'); return; }
+        if (onlyWhite() && !wCb.checked) { e.preventDefault(); ns.toast('Белая пара пробивается в 1С. Не пробивается — отметьте «В 1С не пробито»'); return; }
         if (!(parseFloat(pi.value) > 0)) { e.preventDefault(); ns.toast('Укажите цену за пару'); pi.focus(); return; }
         if (byCert() && !certValue()) { e.preventDefault(); ns.toast('Отметьте, какими сертификатами платит клиент'); return; }
         if (byCert() && extraMode === 'top' && !$('nsSbExtraV').value) { e.preventDefault(); ns.toast('Выберите, как клиент доплатил'); return; }

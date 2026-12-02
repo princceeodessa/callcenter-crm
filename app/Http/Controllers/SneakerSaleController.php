@@ -112,6 +112,8 @@ class SneakerSaleController extends Controller
                 'pay_label' => GiftCertificates::dealLabel($d),
                 'seller' => $d->responsible?->name,
                 'image' => $item ? ($images[mb_strtolower(trim(($item->brand ?? '').'|'.($item->model ?? '')))] ?? null) : null,
+                // белая пара продана в CRM «мимо 1С» (02.12.2026)
+                'outside_1c' => (bool) $d->white_outside_1c,
             ];
         };
         $recentSales = Deal::where('account_id', $accId)
@@ -148,6 +150,8 @@ class SneakerSaleController extends Controller
             'client_name' => ['nullable', 'string', 'max:255'],
             'client_phone' => ['nullable', 'string', 'max:32'],
             'white' => ['nullable', 'in:0,1'],
+            // белая пара, в 1С пробить не вышло — продавец сам отмечает «продать в CRM» (02.12.2026)
+            'white_crm' => ['nullable', 'in:0,1'],
             'payment' => ['nullable', 'in:'.implode(',', array_keys(Deal::PAYMENT_METHODS))],
             'cert' => ['nullable', 'array'],
             'pay_extra' => ['nullable', 'in:'.implode(',', array_keys(GiftCertificates::moneyMethods()))],
@@ -164,13 +168,18 @@ class SneakerSaleController extends Controller
 
         // Белые пары продаются в 1С чеками (решение 13.10.2026): CRM их не продаёт, а подтягивает продажи из 1С.
         // В размере только белые — отказ; есть и белые, и серые — продаётся серая, если серых хватает.
+        // 02.12.2026: в 1С пробить не вышло — продавец отмечает «в 1С не пробито» и продаёт белую здесь (в 1С из CRM не уходит).
         $split = $warehouse->whiteSplit($item);
+        $outside = false;
         if ($split['white'] > 0 && $split['other'] < $qty) {
-            return redirect()->route('sale.quick', ['item' => $item->id])->withInput()->withErrors(['white' => $split['other'] > 0
-                ? 'Серых пар этого размера на складе '.$split['other'].' шт — остальные белые, их продают через 1С (чек на кассе).'
-                : 'Белая пара продаётся через 1С (чек на кассе), а не в CRM — продажа подтянется в CRM сама.']);
+            if (($data['white_crm'] ?? null) !== '1') {
+                return redirect()->route('sale.quick', ['item' => $item->id])->withInput()->withErrors(['white' => $split['other'] > 0
+                    ? 'Серых пар этого размера на складе '.$split['other'].' шт — остальные белые, их продают через 1С (чек на кассе).'
+                    : 'Белая пара продаётся через 1С (чек на кассе). Если в 1С не пробивается — отметьте «В 1С не пробито» и продайте здесь.']);
+            }
+            $outside = true;
         }
-        $white = false;
+        $white = $outside;
 
         $price = ($data['price'] ?? null) !== null && $data['price'] !== ''
             ? (float) $data['price']
@@ -245,6 +254,9 @@ class SneakerSaleController extends Controller
             'cert_value' => $certValue,
             'pay_extra_method' => $payExtra,
         ]);
+        if ($outside) {
+            $deal->forceFill(['white_outside_1c' => true])->save();
+        }
 
         DealStageHistory::create([
             'account_id' => $user->account_id,
@@ -261,7 +273,8 @@ class SneakerSaleController extends Controller
             'author_user_id' => $user->id,
             'type' => 'system',
             'body' => 'Быстрая продажа: '.$item->display_name.' × '.$qty.($amount !== null ? ' на '.number_format($amount, 0, ',', ' ').' ₽' : '')
-                .(! empty($data['payment']) ? ' · '.mb_strtolower(GiftCertificates::paymentLabel($data['payment'], $certValue, $payExtra, $amount)) : ''),
+                .(! empty($data['payment']) ? ' · '.mb_strtolower(GiftCertificates::paymentLabel($data['payment'], $certValue, $payExtra, $amount)) : '')
+                .($outside ? ' · белая пара, в 1С не пробита — продана в CRM (в 1С из CRM не отправляется)' : ''),
         ]);
 
         // Списание со склада + уведомление руководителю

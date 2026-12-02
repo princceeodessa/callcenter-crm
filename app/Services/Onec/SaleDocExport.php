@@ -61,6 +61,8 @@ class SaleDocExport
         $exportedSales = $docs->filter(fn (OnecSaleDoc $d) => $d->kind === 'sale' && $d->status === 'done')->pluck('deal_id')->all();
 
         $deals = Deal::withoutGlobalScopes()->where('account_id', $accountId)->where('stock_white', true)
+            // продано в CRM «мимо 1С» (02.12.2026) — в 1С пробивают сами чеком, выгрузка его не трогает
+            ->where('white_outside_1c', false)
             ->where(function ($q) use ($since, $cool, $exportedSales) {
                 $q->where(fn ($a) => $a->whereNotNull('stock_deducted_at')->whereBetween('stock_deducted_at', [$since, $cool]))
                     ->orWhereIn('id', $exportedSales ?: [0]);
