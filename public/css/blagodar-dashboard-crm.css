@@ -468,3 +468,33 @@ table.t td.pd-debt{color:var(--neg)}
 .pd-num{padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;width:130px}
 .pd-num:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .pd-more{display:flex;justify-content:center;padding:6px 0 14px}
+/* «Потратим» / «Потратили» раскрываются: куда потрачено и как считали (04.12.2026) */
+.pf-tog{cursor:pointer;transition:box-shadow .15s}
+.pf-tog:hover,.pf-tog:focus-visible{box-shadow:0 0 0 2px var(--accent-soft),var(--shadow);outline:none}
+.pf-tog.tm-open{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.pf-tog-l{display:flex;align-items:center;margin-top:8px;font-size:12px;font-weight:700;color:var(--accent)}
+.pf-tog-l .tm-chev{border-color:var(--accent);margin-right:8px}
+.pf-tog.tm-open .tm-chev{transform:rotate(45deg)}
+.pf-why{padding:18px 20px;margin:-4px 0 16px}
+.pf-why .tbl-wrap{margin:0 -6px}
+.pf-why-t td.pf-kind{white-space:nowrap;font-weight:600}
+.pf-why-t td.pf-kind .dot2{margin-right:8px}
+.pf-why-t td.pf-how{min-width:300px;white-space:normal;font-size:12.5px;line-height:1.45}
+.pf-sub{color:var(--muted);font-size:11.5px;margin-top:4px;line-height:1.45}
+.pf-why-n{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+@media(max-width:700px){
+  .pf-why{padding:14px}
+  .pf-why .tbl-wrap{margin:0;overflow:visible}
+  .pf-why-t,.pf-why-t tbody,.pf-why-t tfoot{display:block;width:auto}
+  .pf-why-t thead{display:none}
+  .pf-why-t tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pf-why-t td{display:block;padding:0!important;border:0!important;background:none!important;text-align:left}
+  .pf-why-t td:nth-child(2){text-align:right}
+  .pf-why-t td[data-l]{font-size:11.5px;color:var(--muted)}
+  .pf-why-t td[data-l]::before{content:attr(data-l) ' '}
+  .pf-why-t td:nth-child(4){text-align:right}
+  .pf-why-t td.pf-how{grid-column:1/-1;min-width:0;margin-top:4px}
+  .pf-why-t td:empty{display:none}
+}
+.pf-why-n .tm-more{white-space:normal}
+@media(max-width:700px){.pf-why-t tr{grid-template-columns:minmax(0,1fr) auto}.pf-why-t td.pf-kind{white-space:normal}}

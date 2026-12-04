@@ -27,7 +27,6 @@
     $sharePct = fn ($v) => number_format((float) $v * 100, 1, ',', ' ').'%';
     $ratesUrl = route('owner.ceilings', ['rates' => 1] + request()->only(['period', 'from', 'to']));
     [$pfWord, $pfTone] = \App\Services\Owner\ContractProfit::verdict($pfT['margin'] ?? null);
-    $pfKindsSum = $pf ? array_sum(array_map(fn ($k) => max(0, $k['sum']), $pf['kinds'])) : 0;
     $pfMargin = fn (?float $m) => $m === null ? '—' : $pct($m);
     $pfTag = function (?float $m) use ($pfMargin) {
         [$w, $tone] = \App\Services\Owner\ContractProfit::verdict($m);
@@ -56,10 +55,12 @@
             <div class="val num">{{ $money($pfT['revenue']) }}</div>
             <div class="sub">сумма договоров</div>
         </div>
-        <div class="card mini">
+        @php $pfCan = count($pf['kinds']) > 0; @endphp
+        <div @class(['card mini', 'pf-tog' => $pfCan]) @if($pfCan) data-tm-toggle="pf-costs" tabindex="0" role="button" aria-expanded="false" title="Куда потратим и как считали" @endif>
             <div class="lbl">Потратим</div>
             <div class="val num">{{ $money($pfT['costs']) }}</div>
             <div class="sub">монтаж, материалы, отделы, налоги</div>
+            @if($pfCan)<div class="pf-tog-l"><i class="tm-chev"></i>куда и как считали</div>@endif
         </div>
         <div class="card mini">
             <div class="lbl">Заработаем</div>
@@ -70,6 +71,9 @@
             @endif
         </div>
     </div>
+    @if($pfCan)
+        @include('owner._pf_costs', ['key' => 'pf-costs', 'basis' => 'signed', 'd' => $pf])
+    @endif
 
     @if($fill)
         <div class="card fill-card">
@@ -99,10 +103,12 @@
                 <div class="val num">{{ $money($dnT['paid']) }}</div>
                 <div class="sub">сумма договоров {{ $money($dnT['revenue']) }}@if(($dnT['debt'] ?? 0) >= 1) · <span class="pf-debt" title="сумма договоров минус полученное: часто оплата заведена в 1С без договора — не обязательно долг">не видно оплаты в 1С {{ $money($dnT['debt']) }}</span>@endif</div>
             </div>
-            <div class="card mini">
+            @php $dnCan = count($done['data']['kinds'] ?? []) > 0; @endphp
+            <div @class(['card mini', 'pf-tog' => $dnCan]) @if($dnCan) data-tm-toggle="pf-costs-done" tabindex="0" role="button" aria-expanded="false" title="Куда потратили и как считали" @endif>
                 <div class="lbl">Потратили</div>
                 <div class="val num">{{ $money($dnT['costs']) }}</div>
                 <div class="sub">{{ $dnT['plan_works'] > 0 ? 'монтаж по ставке, а не по выплатам, — у '.$n($dnT['plan_works']).' '.$plural($dnT['plan_works'], 'договора', 'договоров', 'договоров') : 'монтаж — по выплатам бригадам' }}</div>
+                @if($dnCan)<div class="pf-tog-l"><i class="tm-chev"></i>куда и как считали</div>@endif
             </div>
             <div class="card mini">
                 <div class="lbl">Заработали</div>
@@ -115,8 +121,11 @@
                 @endif
             </div>
         </div>
+        @if($dnCan)
+            @include('owner._pf_costs', ['key' => 'pf-costs-done', 'basis' => 'done', 'd' => $done['data']])
+        @endif
     @else
-        <div class="card empty-card">{{ $done['message'] ?? 'Завершённые договоры и полученные деньги считаются в CRM БлагоДар — появятся здесь, когда их выдача начнёт их отдавать.' }}</div>
+        <div class="card empty-card">{{ $done['message'] ??'Завершённые договоры и полученные деньги считаются в CRM БлагоДар — появятся здесь, когда их выдача начнёт их отдавать.' }}</div>
     @endif
 
     @if($net !== null)
@@ -144,25 +153,7 @@
         </div>
     @endif
 
-    @if(count($pf['kinds']) > 0 && $pfKindsSum > 0)
-        <div class="card profit-flow">
-            <div class="pf-head"><b>Куда уходят деньги</b><span class="note">из {{ $money($pfT['costs']) }} расходов</span></div>
-            <div class="pf-bar" role="img" aria-label="Расходы по статьям">
-                @foreach($pf['kinds'] as $k)
-                    @if($k['sum'] > 0)<span style="width:{{ round($k['sum'] / $pfKindsSum * 100, 2) }}%;background:{{ $k['color'] }}" title="{{ $k['label'] }} — {{ $money($k['sum']) }}"></span>@endif
-                @endforeach
-            </div>
-            <div class="pf-list">
-                @foreach($pf['kinds'] as $k)
-                    <div class="pf-item"><span class="dot2" style="background:{{ $k['color'] }}"></span>{{ $k['label'] }}
-                        <b class="num">{{ $money($k['sum']) }}</b><span class="muted num">{{ $pfKindsSum > 0 ? round(max(0, $k['sum']) / $pfKindsSum * 100) : 0 }}%</span></div>
-                @endforeach
-            </div>
-            @if(count($pf['departments']) > 0)
-                <div class="pf-deps">отделы: @foreach($pf['departments'] as $d){{ $d['title'] }} {{ $money($d['sum']) }}@if(! $loop->last) · @endif @endforeach</div>
-            @endif
-        </div>
-    @endif
+    {{-- «Куда уходят деньги» с 04.12.2026 — в раскрытии плитки «Потратим» (owner/_pf_costs) --}}
 
     <div class="profit-tables">
         @if(count($pf['by_measurer']) > 0)

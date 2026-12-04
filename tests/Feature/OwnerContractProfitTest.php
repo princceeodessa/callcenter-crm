@@ -106,7 +106,12 @@ class OwnerContractProfitTest extends TestCase
             ->assertSee('Потратим')->assertSee('4 860 200 ₽')->assertSee('Заработаем')->assertSee('3 546 166 ₽')
             ->assertSee('маржа 42,2% · хорошо')
             ->assertSee('у 39 договоров в 1С не хватает цены или ставки — на деле прибыль меньше')
-            ->assertSee('Куда уходят деньги')->assertSee('монтажники')->assertSee('2 091 065 ₽')->assertSee('Отдел документов 214 362 ₽')
+            ->assertSee('Куда уходят деньги')->assertSee('Монтажники')->assertSee('2 091 065 ₽')->assertSee('Отдел документов 214 362 ₽')
+            // 04.12.2026: «Потратим» раскрывается прямо в блоке — статьи, доли и как считали
+            ->assertSee('data-tm-toggle="pf-costs"', false)->assertSee('data-tm-det="pf-costs"', false)->assertSee('куда и как считали')
+            ->assertSee('получим 8 406 366 ₽ − потратим 4 860 200 ₽ = заработаем 3 546 166 ₽')
+            ->assertSee('ставка монтажникам на день договора')->assertSee('15 % с (сумма без НДС − расходы договора)')
+            ->assertSee('м² строк «Монтаж потолочного покрытия» × ставка «полотно за м²»')
             ->assertSee('Мокрушин Сергей')->assertSee('41,5% · хорошо')->assertSee('-5,0% · убыток')->assertSee('Без цены в 1С')
             ->assertSee('Подробно в CRM БлагоДар')->assertSee('href="https://blagodar.test/reports/contract"', false)
             // выдача basis=done ещё не знает — ответила «заключено»: его под видом «получено» не показываем
@@ -177,7 +182,12 @@ class OwnerContractProfitTest extends TestCase
                 ->assertSee('Чистыми · по полученным деньгам')->assertSee('2 169 381 ₽')
                 ->assertDontSee('считаются в CRM БлагоДар')
                 // ссылка на подробную страницу — с тем же периодом
-                ->assertSee('Подробно: каждый договор')->assertSee('report=profit', false);
+                ->assertSee('Подробно: каждый договор')->assertSee('report=profit', false)
+                // «Потратили» раскрывается: по выплатам бригадам, у скольких по ставке, формула от полученного
+                ->assertSee('data-tm-toggle="pf-costs-done"', false)->assertSee('Куда ушли деньги')
+                ->assertSee('получено 5 950 000 ₽ − потратили 3 500 000 ₽ = заработали 2 450 000 ₽')
+                ->assertSee('По выплатам бригадам — приходные «ЗП» в 1С по договору')->assertSee('так посчитано у 12 договоров')
+                ->assertSee('От полученного');
         } finally {
             Carbon::setTestNow();
         }
