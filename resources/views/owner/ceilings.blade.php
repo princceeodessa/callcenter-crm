@@ -191,10 +191,8 @@
 @section('nav')
     <a href="#top" class="active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg> Обзор</a>
     <a href="#contacts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg> Обращения</a>
-    @if($showChart)
-        <a href="#days"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17V11M13 17V7M18 17v-4"/></svg> {{ $series['by'] === 'month' ? 'По месяцам' : 'По дням' }}</a>
-    @endif
-    <a href="#sources"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg> Источники</a>
+    <a href="#calls"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3-8.6A2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6"/></svg> Звонки</a>
+    <a href="#sources"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg> Замеры и источники</a>
     <a href="#ads"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg> Реклама</a>
     <a href="#profit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg> Прибыль договоров</a>
     <a href="#terminations"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9.5 12.5l5 5M14.5 12.5l-5 5"/></svg> Расторжения</a>
@@ -224,7 +222,7 @@
 
     {{-- KPI --}}
     <div class="kpis">
-        <div class="card kpi accent {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi accent ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="sources" role="button" tabindex="0" aria-expanded="false" title="Источники замеров и динамика — подробно">
             <div class="top"><span class="lbl">Замеры</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 21M14 4l6 6M4 14l6 6M9 9l1.5 1.5M13 5l1.5 1.5M5 13l1.5 1.5"/></svg></span>
             </div>
@@ -232,49 +230,78 @@
             <div style="margin-bottom:4px">{!! $delta($mTotal, $mPrev) !!}</div>
             <div class="cap">@if($mPrev !== null)прошлые {{ $days }} дн. — {{ $n($mPrev) }}@else прошлого периода в таблице нет целиком@endif · {{ $mSourceNote }}</div>
             @if($mCoverage)<div class="warn">{{ $mCoverage }}</div>@endif
+            <div class="ov-more"><i class="tm-chev"></i>источники и по дням</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-m" data-on-accent="1" data-spark="{{ $spark('m', ['замер', 'замера', 'замеров']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="contacts" role="button" tabindex="0" aria-expanded="false" title="Обращения по источникам и исходам — подробно">
             <div class="top"><span class="lbl">Обратились в КЦ</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span>
             </div>
             <div class="val num">{{ $n($ct['total']) }}</div>
             <div style="margin-bottom:4px">{!! $delta($ct['total'], $prev['contacts']) !!}</div>
             <div class="cap">прошлые {{ $days }} дн. — {{ $n($prev['contacts']) }} · нецелевых {{ $n($ct['non_target']) }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>источники и исходы</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-c" data-spark="{{ $spark('contacts', ['обращение', 'обращения', 'обращений']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="calls" role="button" tabindex="0" aria-expanded="false" title="Звонки — подробно">
             <div class="top"><span class="lbl">Входящие звонки</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3-8.6A2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.4-1.2a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg></span>
             </div>
             <div class="val num">{{ $n($calls['incoming']) }}</div>
             <div style="margin-bottom:4px">{!! $delta($calls['incoming'], $prev['incoming']) !!}</div>
             <div class="cap">пропущено {{ $n($calls['missed']) }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>принято, пропущено, по дням</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-k" data-spark="{{ $spark('calls', ['звонок', 'звонка', 'звонков']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi {{ $showChart && $spendTotal > 0 ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart && $spendTotal > 0 ? '' : 'no-chart' }}" data-ov="ads" role="button" tabindex="0" aria-expanded="false" title="Реклама по площадкам — подробно">
             <div class="top"><span class="lbl">Расход на рекламу</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
             </div>
             <div class="val num">{{ $spendTotal > 0 ? $money($spendTotal) : '—' }}</div>
             <div style="margin-bottom:4px"><span class="badge up">за период</span></div>
             <div class="cap">цена обращения {{ $per($spendTotal, $ct['total']) }} · цена замера {{ $per($spendTotal, $mTotal) }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>по площадкам</div>
             @if($showChart && $spendTotal > 0)<div class="kpi-chart"><canvas id="sp-s" data-spark="{{ $spark('spend', '₽') }}"></canvas></div>@endif
         </div>
     </div>
 
-    <div class="minis">
-        <div class="card mini"><div class="lbl">Нецелевые</div><div class="val num">{{ $n($ct['non_target']) }}</div></div>
-        <div class="card mini"><div class="lbl">Отказ</div><div class="val num">{{ $n($ct['lost']) }}</div></div>
-        <div class="card mini"><div class="lbl">Ещё в работе</div><div class="val num">{{ $n($ct['open']) }}</div></div>
-        <div class="card mini"><div class="lbl">Принято звонков</div><div class="val num">{{ $n($calls['answered']) }}</div></div>
-        <div class="card mini"><div class="lbl">Исходящие звонки</div><div class="val num">{{ $n($calls['outgoing']) }}</div></div>
+    {{-- 07.12.2026, владелец: «не листать всю страницу, а открывать плашки». Плашка — главная цифра блока, клик открывает
+         его подробности под плашками (одна панель за раз, JS ниже). Цифры блоков CRM БлагоДар приходят вместе с блоком
+         (<i data-tile-src> в его шаблоне), пока его нет — «…». --}}
+    @php
+        $opsBooked = (int) collect($kpi['operators'])->sum('bookings');
+        $opsTop = collect($kpi['operators'])->sortByDesc('bookings')->first();
+    @endphp
+    <div class="ov-tiles">
+        @foreach(['profit' => 'Прибыль договоров', 'terminations' => 'Расторжения', 'nonclosures' => 'Незаключённые', 'headwork' => 'Главный по замерщикам'] as $tk => $tl)
+            <div class="card mini ov-tile" data-ov="{{ $tk }}" role="button" tabindex="0" aria-expanded="false">
+                <div class="lbl">{{ $tl }}</div>
+                <div class="val num" data-tile-val>…</div>
+                <div class="sub" data-tile-sub>загружаю из CRM БлагоДар</div>
+                <div class="ov-more"><i class="tm-chev"></i>подробно</div>
+            </div>
+        @endforeach
+        <div class="card mini ov-tile" data-ov="operators" role="button" tabindex="0" aria-expanded="false">
+            <div class="lbl">Операторы</div>
+            <div class="val num">{{ $n($opsBooked) }}</div>
+            <div class="sub">на замер записали@if($opsTop && $opsTop['bookings'] > 0) · больше всех {{ $opsTop['name'] }} — {{ $n($opsTop['bookings']) }}@endif</div>
+            <div class="ov-more"><i class="tm-chev"></i>по операторам</div>
+        </div>
+        <div class="card mini ov-tile" data-ov="how" role="button" tabindex="0" aria-expanded="false">
+            <div class="lbl">Как считается</div>
+            <div class="val ov-q">?</div>
+            <div class="sub">откуда каждая цифра</div>
+            <div class="ov-more"><i class="tm-chev"></i>открыть</div>
+        </div>
     </div>
 
+    <div class="ov-panels">
     {{-- Обращения в колл-центр --}}
+    <section class="ov-panel" data-panel="contacts" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     <div class="sec" id="contacts"><h2>Обращения в колл-центр</h2><span class="note">клиент считается один раз — по первому обращению за период · всё по CRM</span></div>
     <div class="cc">
         @foreach($how as $h)
@@ -287,6 +314,13 @@
                 <div class="bar-cap"><span>записались {{ $n($h['booked']) }}</span><b>{{ $share($h['booked'], $h['total']) }}</b></div>
             </div>
         @endforeach
+    </div>
+
+    <div class="minis ov-minis">
+        <div class="card mini"><div class="lbl">Записались</div><div class="val num">{{ $n($ct['booked']) }}</div><div class="sub">{{ $share($ct['booked'], $ct['total']) }} обратившихся</div></div>
+        <div class="card mini"><div class="lbl">Нецелевые</div><div class="val num">{{ $n($ct['non_target']) }}</div><div class="sub">{{ $share($ct['non_target'], $ct['total']) }}</div></div>
+        <div class="card mini"><div class="lbl">Отказ</div><div class="val num">{{ $n($ct['lost']) }}</div><div class="sub">{{ $share($ct['lost'], $ct['total']) }}</div></div>
+        <div class="card mini"><div class="lbl">Ещё в работе</div><div class="val num">{{ $n($ct['open']) }}</div><div class="sub">{{ $share($ct['open'], $ct['total']) }}</div></div>
     </div>
 
     <div class="card tbl-card">
@@ -331,6 +365,11 @@
         </table></div>
     </div>
 
+    </section>
+
+    {{-- Замеры: динамика и источники --}}
+    <section class="ov-panel" data-panel="sources" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- По дням --}}
     @if($showChart)
         <div class="card chartcard" id="days">
@@ -384,7 +423,11 @@
         </div>
     @endif
 
+    </section>
+
     {{-- Реклама по площадкам --}}
+    <section class="ov-panel" data-panel="ads" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     <div class="sec" id="ads"><h2>Реклама по площадкам</h2>
         <span class="status-line">@foreach($adsStatus as $st)<span class="{{ $st['warn'] ? 'bad' : '' }}">{{ $st['text'] }}</span>@endforeach</span>
     </div>
@@ -477,8 +520,40 @@
         </div>
     @endif
 
+    </section>
+
+    {{-- Звонки (07.12.2026: раньше — ряд мелких цифр под плашками) --}}
+    <section class="ov-panel" data-panel="calls" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
+    <div class="sec" id="calls"><h2>Звонки</h2><span class="note">события МегаФона · пропущенный — входящий, который никто не принял</span></div>
+    <div class="kpis4">
+        <div class="card mini"><div class="lbl">Входящие</div><div class="val num">{{ $n($calls['incoming']) }}</div><div class="sub">прошлые {{ $days }} дн. — {{ $n($prev['incoming']) }}</div></div>
+        <div class="card mini"><div class="lbl">Принято</div><div class="val num">{{ $n($calls['answered']) }}</div><div class="sub">{{ $share($calls['answered'], $calls['incoming']) }} входящих</div></div>
+        <div class="card mini"><div class="lbl">Пропущено</div><div class="val num" style="{{ $calls['missed'] > 0 ? 'color:var(--neg)' : '' }}">{{ $n($calls['missed']) }}</div><div class="sub">{{ $share($calls['missed'], $calls['incoming']) }} входящих</div></div>
+        <div class="card mini"><div class="lbl">Исходящие</div><div class="val num">{{ $n($calls['outgoing']) }}</div><div class="sub">звонки операторов клиентам</div></div>
+    </div>
+    @if($showChart)
+        <div class="card chartcard">
+            <div class="sec" style="margin:0 0 4px"><h2>Входящие {{ $series['by'] === 'month' ? 'по месяцам' : 'по дням' }}</h2></div>
+            <div class="chart-h"><canvas id="bars-calls" data-bars="{{ json_encode(['labels' => $axis, 'titles' => $titles, 'sets' => [['label' => 'входящие', 'data' => array_column($chartRows, 'calls'), 'color' => '--blue']]], JSON_UNESCAPED_UNICODE) }}"></canvas></div>
+        </div>
+    @endif
+    @php $hc = $how['call']; @endphp
+    <div class="cc">
+        <div class="card">
+            <div class="lbl">Позвонили сами — первое обращение клиента</div>
+            <div class="val num">{{ $n($hc['total']) }}</div>
+            <div class="sub">нецелевые {{ $n($hc['non_target']) }} ({{ $share($hc['non_target'], $hc['total']) }})</div>
+            <div class="bar"><span style="width:{{ $hc['total'] > 0 ? round($hc['booked'] / $hc['total'] * 100) : 0 }}%"></span></div>
+            <div class="bar-cap"><span>записались {{ $n($hc['booked']) }}</span><b>{{ $share($hc['booked'], $hc['total']) }}</b></div>
+        </div>
+    </div>
+    </section>
+
     {{-- Блоки из CRM БлагоДар: прибыль договоров и незаключённые. Нет в кэше — догружаются после открытия страницы,
          каждый своим запросом (БлагоДар отвечает по 3–5 с). --}}
+    <section class="ov-panel" data-panel="profit" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     @if($profit !== null)
         @include('owner._contract_profit')
     @else
@@ -487,6 +562,9 @@
             <div class="card empty-card">Загружаю итоги из CRM БлагоДар…</div>
         </div>
     @endif
+    </section>
+    <section class="ov-panel" data-panel="terminations" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     @if($terminations !== null)
         @include('owner._terminations')
     @else
@@ -495,6 +573,9 @@
             <div class="card empty-card">Загружаю расторжения из CRM БлагоДар…</div>
         </div>
     @endif
+    </section>
+    <section class="ov-panel" data-panel="nonclosures" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     @if($nonclosures !== null)
         @include('owner._nonclosures')
     @else
@@ -503,6 +584,9 @@
             <div class="card empty-card">Загружаю сверку из CRM БлагоДар…</div>
         </div>
     @endif
+    </section>
+    <section class="ov-panel" data-panel="headwork" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     @if($headwork !== null)
         @include('owner._head_work')
     @else
@@ -512,7 +596,11 @@
         </div>
     @endif
 
+    </section>
+
     {{-- Операторы --}}
+    <section class="ov-panel" data-panel="operators" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     <div class="card tbl-card" id="operators">
         <div class="tbl-head"><h2>Операторы</h2><span class="note">лид — за тем, кто первым его перетащил; «дожал чужих» — записал лиды, которые первым брал другой</span></div>
         <div class="tbl-wrap"><table class="t sortable" data-sorted="8">
@@ -542,7 +630,11 @@
         </table></div>
     </div>
 
+    </section>
+
     {{-- Как считается: коротко по каждому показателю --}}
+    <section class="ov-panel" data-panel="how" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     <div class="card how" id="how">
         <h2><span class="ni-ic green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span>Как считается</h2>
         <div class="how-grid">
@@ -554,8 +646,11 @@
             <div class="how-item"><span class="ni-ic green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><div><b>Операторы</b><p>Лид закреплён за тем, кто первым взял его из «Поступил лид», и стоит ровно в одной графе: записал сам, записали другие, не записал (отказ), незавершённые (ещё в работе) или нецелевые. «Дожал чужих» — записал лиды, которые первым брал другой. Дозвоны («Нецелевое дозвон») — не лиды.</p></div></div>
             <div class="how-item"><span class="ni-ic violet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span><div><b>Реклама</b><p>Расход — из кабинетов: Директ и VK каждые 2 часа (без НДС), Авито — каждый час, только объявления потолков. В таблицу Авито вносят до конца дня, поэтому там он обычно меньше.</p></div></div>
             <div class="how-item"><span class="ni-ic green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span><div><b>Обновление</b><p>Страница обновляется сама каждые 30 секунд, пока открыта; свернутая вкладка догоняет при возврате.</p></div></div>
+            <div class="how-item"><span class="ni-ic violet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><div><b>Плашки</b><p>Нажмите плашку — под плашками откроется подробно её блок, повторный клик или «Свернуть» закрывает. Открытое остаётся при автообновлении; ссылку на открытый блок можно переслать.</p></div></div>
         </div>
     </div>
+    </section>
+    </div>{{-- .ov-panels --}}
 </div>
 
 {{-- «Отчёт по месяцам»: окно выбора месяца — страница открывается за весь месяц (графики и статистика); там же Excel --}}
@@ -620,6 +715,67 @@
     window.bdTmApply = apply;
 })();
 (function () {
+    // Сводка плашками (07.12.2026): плашка [data-ov] открывает панель [data-panel] под плашками — одну за раз; повторный клик
+    // или «Свернуть» закрывает. Открытая — в адресе (#profit), переживает автообновление и догрузку блоков; пункты меню
+    // (#contacts, #profit…) открывают свою панель. Цифры плашек блоков CRM БлагоДар — из <i data-tile-src> их шаблонов.
+    var open = null;
+    function fill() {
+        document.querySelectorAll('[data-tile-src]').forEach(function (src) {
+            var t = document.querySelector('[data-ov="' + src.dataset.tileSrc + '"]');
+            if (!t) return;
+            var v = t.querySelector('[data-tile-val]'), s = t.querySelector('[data-tile-sub]');
+            if (v) { v.textContent = src.dataset.val; v.classList.toggle('neg', src.dataset.tone === 'neg'); }
+            if (s) s.textContent = src.dataset.sub;
+        });
+    }
+    function apply(scroll) {
+        var shown = null;
+        document.querySelectorAll('[data-panel]').forEach(function (p) {
+            var on = p.dataset.panel === open;
+            p.hidden = !on;
+            if (on) shown = p;
+        });
+        document.querySelectorAll('[data-ov]').forEach(function (t) {
+            var on = t.dataset.ov === open;
+            t.classList.toggle('ov-on', on);
+            t.setAttribute('aria-expanded', on ? 'true' : 'false');
+        });
+        fill();
+        if (shown) {
+            window.bdCharts.draw();
+            if (scroll) shown.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    function set(key, scroll) {
+        open = key && document.querySelector('[data-panel="' + key + '"]') ? key : null;
+        try { history.replaceState(null, '', location.pathname + location.search + (open ? '#' + open : '')); } catch (e) {}
+        apply(scroll);
+    }
+    document.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-ov]');
+        if (t && !e.target.closest('a')) { set(open === t.dataset.ov ? null : t.dataset.ov, true); return; }
+        if (e.target.closest('[data-ov-close]')) {
+            var was = open;
+            set(null, false);
+            var tile = was && document.querySelector('[data-ov="' + was + '"]');
+            if (tile) tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        var a = e.target.closest('a[href^="#"]');
+        if (a && !a.hasAttribute('data-months-open')) {
+            var k = a.getAttribute('href').slice(1);
+            if (k === 'top') { set(null, false); return; }
+            if (document.querySelector('[data-panel="' + k + '"]')) { e.preventDefault(); set(k, true); }
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        var t = e.target.closest && e.target.closest('[data-ov]');
+        if (t && e.target === t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); set(open === t.dataset.ov ? null : t.dataset.ov, true); }
+    });
+    window.bdOvApply = function () { apply(false); };
+    set(location.hash.slice(1), !!location.hash);
+})();
+(function () {
     var busy = false;
     // блоки CRM БлагоДар, которых не было в кэше: страница уже открыта, они догружаются отдельным запросом
     function lazyBlocks() {
@@ -635,6 +791,7 @@
                     window.bdCharts.draw();
                     window.bdSortable();
                     window.bdTmApply();
+                    window.bdOvApply();
                 })
                 .catch(function () { delete box.dataset.loading; box.querySelectorAll('.empty-card').forEach(function (e) { e.textContent = 'CRM БлагоДар пока не ответила — попробую при следующем обновлении страницы.'; }); });
         });
@@ -651,7 +808,7 @@
                 if (!html) return;
                 var doc = new DOMParser().parseFromString(html, 'text/html');
                 var fresh = doc.getElementById('dash'), cur = document.getElementById('dash');
-                if (fresh && cur) { cur.replaceWith(fresh); window.bdCharts.draw(); window.bdDateRange.init(); window.bdSortable(); window.bdTmApply(); lazyBlocks(); }
+                if (fresh && cur) { cur.replaceWith(fresh); window.bdCharts.draw(); window.bdDateRange.init(); window.bdSortable(); window.bdTmApply(); window.bdOvApply(); lazyBlocks(); }
                 var sub = doc.querySelector('.hsub'), curSub = document.querySelector('.hsub');
                 if (sub && curSub) curSub.textContent = sub.textContent;
             })

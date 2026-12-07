@@ -17,7 +17,11 @@
     $hwUpdated = $hw ? collect($hw['updated'])->map(fn ($t, $label) => $label.' — '.$t->format($t->isToday() ? 'H:i' : 'd.m H:i'))->implode(', ') : '';
     $hwOut = \App\Services\Owner\HeadWork::OUTCOMES;
     $hwCalls = \App\Services\Owner\HeadWork::CALLS;
+    // цифра плашки «Главный по замерщикам» на сводке (07.12.2026): договоры после его звонков за период
+    $hwTile = $hw ? ['n' => collect($hw['people'])->sum('contracts'), 'sum' => collect($hw['people'])->sum('contracts_sum'), 'customers' => collect($hw['people'])->sum(fn ($p) => $p['calls']['customers'])] : null;
 @endphp
+<i hidden data-tile-src="headwork" @if($hwTile) data-val="{{ $n($hwTile['n']) }}"
+   data-sub="{{ $hwTile['n'] > 0 ? 'договоров после его звонков на '.$money($hwTile['sum']) : 'договоров после его звонков пока нет' }} · обзвонил {{ $n($hwTile['customers']) }}" @else data-val="—" data-sub="итогов из CRM БлагоДар нет" @endif></i>
 <div class="sec" id="headwork"><h2>Работа главного по замерщикам</h2>
     <span class="note">по дню звонка · итоги CRM БлагоДар@if($hwUpdated !== '') · обновлено: {{ $hwUpdated }}@endif</span>
 </div>

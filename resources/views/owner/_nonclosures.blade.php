@@ -16,6 +16,10 @@
     $ncData = $nonclosures['data'] ?? null;
     $ncUpdated = $ncData ? collect($ncData['updated'])->map(fn ($t, $k) => ($k === 'kc_sheet' ? 'таблица КЦ' : ($k === 'onec' ? '1С' : $k)).' — '.$t->format($t->isToday() ? 'H:i' : 'd.m H:i'))->implode(', ') : '';
 @endphp
+    {{-- цифра плашки «Незаключённые» на сводке (07.12.2026): первый блок (потолки) --}}
+    @php $ncFirst = $ncState === 'ok' ? ($ncData['blocks'][0] ?? null) : null; @endphp
+    <i hidden data-tile-src="nonclosures" @if($ncFirst) data-val="{{ $n($ncFirst['total']['not_concluded']) }}"
+       data-sub="из {{ $n($ncFirst['total']['measurements']) }} замеров · {{ $pct($ncFirst['total']['percent']) }}{{ count($ncData['blocks']) > 1 ? ' · '.mb_strtolower($ncFirst['title']) : '' }}" @else data-val="—" data-sub="сверки из CRM БлагоДар нет" @endif></i>
     {{-- Незаключённые договоры --}}
     <div class="sec" id="nonclosures"><h2>Незаключённые договоры по замерщикам</h2>
         <span class="note">@if($ncState === 'ok')сверка таблицы КЦ с 1С@if($ncUpdated !== '') · обновлено: {{ $ncUpdated }}@endif @if($ncData['url']) · <a href="{{ $ncData['url'] }}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">полный отчёт →</a>@endif @endif</span>

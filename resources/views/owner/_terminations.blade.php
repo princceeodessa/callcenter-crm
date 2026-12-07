@@ -30,6 +30,9 @@
     $tmHead = '<thead><tr><th>Договор</th><th>Договор от</th><th>Расторгнут</th><th class="num" title="сколько дней прошло от договора до расторжения">Через</th><th class="num">Сумма</th>'
         .($tmPaidCols ? '<th class="num">Заплатили</th><th class="num">Вернули</th>' : '').'<th>Замерщик</th><th>Причина в 1С</th></tr></thead>';
 @endphp
+{{-- цифра плашки «Расторжения» на сводке (07.12.2026): за выбранный период --}}
+<i hidden data-tile-src="terminations" @if($tmState === 'ok' && $tmT) data-val="{{ $n($tmT['contracts']) }}" data-tone="{{ $tmT['contracts'] > 0 ? 'neg' : '' }}"
+   data-sub="{{ $tmT['contracts'] > 0 ? 'договоров на '.$money($tmT['amount']) : 'за период расторжений нет' }}" @else data-val="—" data-sub="данных из CRM БлагоДар нет" @endif></i>
 <div class="sec" id="terminations"><h2>Расторжения договоров</h2>
     <span class="note">по дню отмены в 1С · из 1С через CRM БлагоДар@if($tm && $tm['updated']) · 1С на {{ $tm['updated']->format($tm['updated']->isToday() ? 'H:i' : 'd.m H:i') }}@endif
         @if($tm && ($fromValue ?? '') !== '' && $fromValue < $tmSince->toDateString()) · расторжения видны с {{ $tmSince->format('d.m.Y') }}@endif

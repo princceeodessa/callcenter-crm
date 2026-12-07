@@ -34,6 +34,9 @@
         return $m === null ? '<span class="muted">—</span>' : '<span class="tag '.$tone.'">'.e($pfMargin($m).($w !== '' ? ' · '.$w : '')).'</span>';
     };
 @endphp
+{{-- цифра плашки «Прибыль договоров» на сводке (07.12.2026) --}}
+<i hidden data-tile-src="profit" @if(($profit['state'] ?? 'off') === 'ok') data-val="{{ $money($pfT['profit']) }}" data-tone="{{ ($pfT['profit'] ?? 0) < 0 ? 'neg' : '' }}"
+   data-sub="заработаем по заключённым{{ $dnProfit !== null ? ' · заработали '.$money($dnProfit) : '' }}" @else data-val="—" data-sub="итогов из CRM БлагоДар нет" @endif></i>
 <div class="sec" id="profit"><h2>Прибыль договоров</h2>
     <span class="note">заключённые и завершённые договоры · итоги CRM БлагоДар@if($pf && $pf['updated']) · 1С на {{ $pf['updated']->format($pf['updated']->isToday() ? 'H:i' : 'd.m H:i') }}@endif</span>
 </div>

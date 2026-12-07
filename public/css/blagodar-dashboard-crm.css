@@ -498,3 +498,24 @@ table.t td.pd-debt{color:var(--neg)}
 }
 .pf-why-n .tm-more{white-space:normal}
 @media(max-width:700px){.pf-why-t tr{grid-template-columns:minmax(0,1fr) auto}.pf-why-t td.pf-kind{white-space:normal}}
+/* Сводка плашками (07.12.2026): плашка открывает свой блок под плашками, одну панель за раз */
+.ov-tile{cursor:pointer;transition:box-shadow .15s}
+.ov-tile:hover,.ov-tile:focus-visible{box-shadow:0 0 0 2px var(--accent-soft),var(--shadow);outline:none}
+.ov-tile.ov-on{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 60%,transparent),var(--shadow)}
+.kpi.accent.ov-tile.ov-on{box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 55%,transparent),var(--shadow)}
+.ov-more{display:flex;align-items:center;margin-top:8px;font-size:12px;font-weight:700;color:var(--accent);position:relative;z-index:1}
+.ov-more .tm-chev{border-color:currentColor;margin-right:8px}
+.ov-on .ov-more .tm-chev{transform:rotate(45deg)}
+.kpi.accent .ov-more{color:var(--accent-ink)}
+.ov-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.ov-tiles .mini{display:flex;flex-direction:column}
+.ov-tiles .mini .val{font-size:24px}
+.ov-tiles .mini .sub{flex:1}
+.ov-tiles .ov-q{color:var(--accent)}
+.ov-panel{scroll-margin-top:16px}
+.ov-bar{display:flex;justify-content:flex-end;margin:0 0 -6px}
+.ov-close{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.ov-close:hover{color:var(--ink);border-color:var(--accent)}
+.ov-minis{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1280px){.ov-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ov-minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
