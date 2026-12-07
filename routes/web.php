@@ -181,6 +181,10 @@ Route::middleware('auth')->group(function () {
             Route::delete('/expenses/{expense}', [\App\Http\Controllers\ShopExpenseController::class, 'destroy'])->name('expenses.destroy');
             Route::post('/expenses/{expense}/reimburse', [\App\Http\Controllers\ShopExpenseController::class, 'reimburse'])->name('expenses.reimburse');
             Route::get('/expenses/{expense}/receipt', [\App\Http\Controllers\ShopExpenseController::class, 'receipt'])->name('expenses.receipt');
+            // «Касса» (07.12.2026): деньги с последней передачи и за какие продажи; «Передал деньги» — касса обнуляется
+            Route::get('/cash', [\App\Http\Controllers\CashBoxController::class, 'index'])->name('cash.index');
+            Route::post('/cash/handover', [\App\Http\Controllers\CashBoxController::class, 'handover'])->name('cash.handover');
+            Route::delete('/cash/handover/{handover}', [\App\Http\Controllers\CashBoxController::class, 'destroy'])->name('cash.handover.destroy');
         });
         // «Продажи за день» — и владельцу (он видит только отчёты), поэтому не 'purchases', а все роли кроссовок
         Route::get('/sale/day', [SneakerDailySalesController::class, 'index'])
