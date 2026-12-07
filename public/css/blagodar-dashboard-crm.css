@@ -519,3 +519,20 @@ table.t td.pd-debt{color:var(--neg)}
 .ov-minis{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1280px){.ov-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.ov-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ov-minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Закреплённая строка блоков (пока блок открыт) и вкладки внутри длинных блоков (07.12.2026) */
+.ov-strip{position:sticky;top:0;z-index:20;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 2px;margin:0 0 12px;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);scrollbar-width:none}
+.ov-strip::-webkit-scrollbar{display:none}
+.ov-strip button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ov-strip button:hover{border-color:var(--accent)}
+.ov-strip button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ov-strip .ov-strip-x{margin-left:auto;color:var(--muted)}
+.ov-strip:not([hidden]) + .ov-panels .ov-bar{display:none}
+.ov-panel{scroll-margin-top:68px}
+.ov-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;padding:4px;background:var(--tile);border-radius:14px;width:fit-content;max-width:100%}
+.ov-tabs button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ov-tabs button:hover{color:var(--ink)}
+.ov-tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+@media(max-width:700px){.ov-tabs{width:auto}.ov-tabs button{flex:1 1 auto;padding:8px 10px}}
+.ov-tiles.ov-t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.ov-tiles.ov-t3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ov-strip[hidden]{display:none}

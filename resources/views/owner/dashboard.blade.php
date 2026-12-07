@@ -59,36 +59,41 @@
 
     {{-- KPI за месяц --}}
     <div class="kpis">
-        <div class="card kpi accent {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi accent ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="days" data-ov-name="По дням" role="button" tabindex="0" aria-expanded="false" title="Выручка и прибыль по дням — подробно">
             <div class="top"><span class="lbl">Выручка</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
             </div>
             <div class="val num">{{ $money($revenue) }} ₽</div>
             <div class="cap">заказов {{ $count }} · средний чек {{ $count > 0 ? $money($avg).' ₽' : '—' }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>{{ $byMonth ? 'по месяцам' : 'по дням' }}</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-rev" data-on-accent="1" data-spark="{{ $spark('revenue', '₽') }}"></canvas></div>@endif
         </div>
-        <div class="card kpi {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="expenses" data-ov-name="Расходы и чистыми" role="button" tabindex="0" aria-expanded="false" title="Расходы магазина и чистыми — подробно">
             <div class="top"><span class="lbl">Прибыль с продаж</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
             </div>
             <div class="val num" style="{{ $profit < 0 ? 'color:var(--neg)' : '' }}">{{ $money($profit) }} ₽</div>
             <div style="margin-bottom:4px"><span class="badge {{ $profit >= 0 ? 'up' : 'down' }}">маржа {{ $revenue > 0 ? round($margin).'%' : '—' }}</span></div>
+            <div class="cap">чистыми {{ $money($profit - $expenses['total']) }} ₽ после расходов</div>
+            <div class="ov-more"><i class="tm-chev"></i>расходы и чистыми</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-prof" data-spark="{{ $spark('profit', '₽') }}"></canvas></div>@endif
         </div>
-        <div class="card kpi {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="models" data-ov-name="Модели и источники" role="button" tabindex="0" aria-expanded="false" title="Топ моделей и источники — подробно">
             <div class="top"><span class="lbl">Продано пар</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17h20v3H2zM4 17l2-7 5 2 3-4 6 4 2 5"/></svg></span>
             </div>
             <div class="val num">{{ $units }}</div>
             <div class="cap">{{ $periodLabel }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>модели и источники</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-units" data-spark="{{ $spark('units', ['пара', 'пары', 'пар']) }}"></canvas></div>@endif
         </div>
-        <div class="card kpi {{ $showChart ? '' : 'no-chart' }}">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="sales" data-ov-name="Все продажи" role="button" tabindex="0" aria-expanded="false" title="Каждый заказ с прибылью — подробно">
             <div class="top"><span class="lbl">Заказов</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg></span>
             </div>
             <div class="val num">{{ $count }}</div>
             <div class="cap">средний чек {{ $count > 0 ? $money($avg).' ₽' : '—' }}</div>
+            <div class="ov-more"><i class="tm-chev"></i>каждый заказ</div>
             @if($showChart)<div class="kpi-chart"><canvas id="sp-orders" data-spark="{{ $spark('orders', ['заказ', 'заказа', 'заказов']) }}"></canvas></div>@endif
         </div>
     </div>
@@ -101,6 +106,34 @@
         </div>
     @endif
 
+    {{-- 07.12.2026, владелец: «не листать далеко, быстро находить». Плашка открывает свой блок под плашками (layouts/owner, window.bdOv). --}}
+    @php $showCerts = ($certs['sold_qty'] ?? 0) > 0 || ($certs['redeemed_count'] ?? 0) > 0 || ($certs['cashed_qty'] ?? 0) > 0 || abs($certs['outstanding'] ?? 0) > 0; @endphp
+    <div class="ov-tiles ov-t3">
+        <div class="card mini ov-tile" data-ov="stock" data-ov-name="Склад" role="button" tabindex="0" aria-expanded="false">
+            <div class="lbl">Склад в деньгах</div>
+            <div class="val num">{{ $money($stockCostValue) }} ₽</div>
+            <div class="sub">по закупке · {{ $totalUnits }} пар на складе@if($inDeliveryUnits > 0) · в доставке {{ $inDeliveryUnits }}@endif</div>
+            <div class="ov-more"><i class="tm-chev"></i>склад подробно</div>
+        </div>
+        <div class="card mini ov-tile" data-ov="balance" data-ov-name="Вложения и поставщики" role="button" tabindex="0" aria-expanded="false">
+            <div class="lbl">Поставщики должны</div>
+            <div class="val num" style="{{ ($balance['owed'] ?? 0) > 0 ? 'color:var(--neg)' : '' }}">{{ $balance['owed'] !== null ? $money($balance['owed']).' ₽' : '—' }}</div>
+            <div class="sub">вложено {{ $balance['values']['invested'] !== null ? $money($balance['values']['invested']).' ₽' : '—' }} · продажи за всё время {{ $money($balance['sales']) }} ₽</div>
+            <div class="ov-more"><i class="tm-chev"></i>вложения и поставщики</div>
+        </div>
+        @if($showCerts)
+            <div class="card mini ov-tile" data-ov="certs" data-ov-name="Сертификаты" role="button" tabindex="0" aria-expanded="false">
+                <div class="lbl">Сертификаты на руках</div>
+                <div class="val num">{{ $money(max(0, $certs['outstanding'])) }} ₽</div>
+                <div class="sub">продано за период {{ $certs['sold_qty'] }} шт на {{ $money($certs['sold_amount']) }} ₽</div>
+                <div class="ov-more"><i class="tm-chev"></i>сертификаты</div>
+            </div>
+        @endif
+    </div>
+
+    <div class="ov-panels">
+    <section class="ov-panel" data-panel="expenses" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- Расходы магазина (24.11.2026): вносят сотрудники на странице «Расходы»; чистыми = прибыль с продаж − расходы --}}
     @php $net = $profit - $expenses['total']; $expCats = \App\Support\Sales\ShopExpenses::CATEGORIES; @endphp
     <div class="sec" id="expenses"><h2>Расходы и чистыми</h2><span class="note">расходы вносят сотрудники в CRM — вкладка «Расходы»</span></div>
@@ -137,9 +170,14 @@
         </div>
     @endif
 
+    </section>
+
     {{-- Подарочные сертификаты (10.11.2026): деньги за проданные — не выручка; выручка, когда ими платят за пару --}}
     {{-- 26.11.2026: сдача с сертификата и обналичивание — деньги из кассы, не выручка; пары за сертификаты — по цене пары, с маржой --}}
-    @if(($certs['sold_qty'] ?? 0) > 0 || ($certs['redeemed_count'] ?? 0) > 0 || ($certs['cashed_qty'] ?? 0) > 0 || abs($certs['outstanding'] ?? 0) > 0)
+    @if($showCerts)
+    <section class="ov-panel" data-panel="certs" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
+
         <div class="sec" id="certs"><h2>Подарочные сертификаты</h2><span class="note">продажа сертификата не входит в выручку — выручка, когда им платят за пару, по цене пары</span></div>
         <div class="kpis4">
             <div class="card mini"><div class="lbl">Продано за период</div><div class="val num">{{ $money($certs['sold_amount']) }} ₽</div><div class="lbl">{{ $certs['sold_qty'] }} шт</div></div>
@@ -149,8 +187,11 @@
                 <div class="lbl">сдача {{ $money($certs['change']) }} ₽ · обналичили {{ $money($certs['cashed_amount']) }} ₽@if($certs['burned'] > 0) · сгорело {{ $money($certs['burned']) }} ₽@endif</div></div>
             <div class="card mini"><div class="lbl">На руках у клиентов</div><div class="val num">{{ $money(max(0, $certs['outstanding'])) }} ₽</div><div class="lbl">проданы, не потрачены и не обналичены</div></div>
         </div>
+    </section>
     @endif
 
+    <section class="ov-panel" data-panel="balance" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- Вложения и поставщики (30.11.2026): за всё время. Вложено и поставщики вносят владелец/руководитель (каждое сохранение
          остаётся в истории), продажи за весь период считает CRM — все продажи, списанные со склада, как выручка выше. --}}
     @php
@@ -226,6 +267,10 @@
         </div>
     @endif
 
+    </section>
+
+    <section class="ov-panel" data-panel="stock" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- Склад в деньгах --}}
     <div class="sec" id="stock"><h2>Склад в деньгах</h2><span class="note">сейчас, без учёта месяца</span></div>
     <div class="kpis4">
@@ -239,6 +284,10 @@
         <div class="card mini"><div class="lbl">В доставке · по закупке</div><div class="val num">{{ $money($inDeliveryValue) }} ₽</div></div>
     </div>
 
+    </section>
+
+    <section class="ov-panel" data-panel="days" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     @if($showChart)
         <div class="card chartcard" id="days" style="margin-top:10px">
             <div class="sec" style="margin:0 0 4px">
@@ -250,8 +299,14 @@
             </div>
             <div class="chart-h"><canvas id="bars-days" data-bars="{{ $bars }}"></canvas></div>
         </div>
+    @else
+        <div class="card empty-card">За один день графика нет: выручка {{ $money($revenue) }} ₽, прибыль {{ $money($profit) }} ₽ — каждый заказ в «Все продажи».</div>
     @endif
 
+    </section>
+
+    <section class="ov-panel" data-panel="models" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- Топ моделей и источники --}}
     <div class="grid2" id="models">
         <div class="card tbl-card">
@@ -301,6 +356,10 @@
         </div>
     </div>
 
+    </section>
+
+    <section class="ov-panel" data-panel="sales" hidden>
+    <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     {{-- Все продажи за месяц с маржой по каждому заказу --}}
     <div class="card tbl-card" id="sales">
         <div class="tbl-head"><h2>Все продажи за период — прибыль по каждому заказу</h2><span class="note">{{ $count }} заказ(ов) · «—» = закуп не указан</span></div>
@@ -333,5 +392,7 @@
             </tbody>
         </table></div>
     </div>
+    </section>
+    </div>{{-- .ov-panels --}}
 </div>
 @endsection

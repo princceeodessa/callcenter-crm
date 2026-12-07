@@ -296,7 +296,8 @@ window.bdCharts = (function () {
     const links = [...document.querySelectorAll('#bdNav a[href^="#"]')];
     links.forEach(a => a.addEventListener('click', e => {
         const t = document.getElementById(a.getAttribute('href').slice(1));
-        if (!t) return;
+        // сводки плашками: пункт меню открывает свой блок (window.bdOv ниже), а не прокручивает к скрытому
+        if (!t || document.querySelector('[data-panel="' + a.getAttribute('href').slice(1) + '"]')) return;
         e.preventDefault();
         t.scrollIntoView({ behavior: 'smooth', block: 'start' });
         history.replaceState(null, '', a.getAttribute('href'));
@@ -341,6 +342,108 @@ window.bdCharts = (function () {
     window.bdSortable();
     window.bdCharts.draw();
     window.bdDateRange.init();
+})();
+// Сводки плашками (07.12.2026, владелец: «не листать далеко, быстро находить»). Плашка [data-ov="key"] открывает блок
+// [data-panel="key"] под плашками — один за раз; повторный клик или «Свернуть» закрывает. Пока блок открыт, сверху
+// закреплена строка переключения блоков (.ov-strip — из подписей плашек). Длинный блок — вкладками:
+// [data-subtabs="k"] > .ov-tabs [data-sub-btn="v"] и > [data-sub="v"]. Открытый блок — в адресе (#profit), пункты
+// меню (#key) открывают свой блок; window.bdOvApply() — вернуть всё после автообновления сводки и догрузки блоков.
+// Цифры плашек блоков, которые приходят позже (CRM БлагоДар), — из <i data-tile-src="key" data-val data-sub> в блоке.
+(() => {
+    let open = null;
+    const subs = {};
+    const $$ = s => [...document.querySelectorAll(s)];
+    const fill = () => $$('[data-tile-src]').forEach(src => {
+        const t = document.querySelector('[data-ov="' + src.dataset.tileSrc + '"]');
+        if (!t) return;
+        const v = t.querySelector('[data-tile-val]'), s = t.querySelector('[data-tile-sub]');
+        if (v) { v.textContent = src.dataset.val; v.classList.toggle('neg', src.dataset.tone === 'neg'); }
+        if (s) s.textContent = src.dataset.sub;
+    });
+    const strip = () => {
+        const host = document.querySelector('.ov-panels');
+        if (!host) return null;
+        let s = host.previousElementSibling;
+        if (!s || !s.classList.contains('ov-strip')) {
+            s = document.createElement('nav');
+            s.className = 'ov-strip';
+            s.setAttribute('aria-label', 'Блоки сводки');
+            $$('[data-ov]').forEach(t => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.dataset.ovChip = t.dataset.ov;
+                b.textContent = (t.dataset.ovName || t.querySelector('.lbl')?.textContent || t.dataset.ov).trim();
+                s.appendChild(b);
+            });
+            const x = document.createElement('button');
+            x.type = 'button'; x.className = 'ov-strip-x'; x.dataset.ovClose = ''; x.textContent = 'Свернуть ✕';
+            s.appendChild(x);
+            host.parentNode.insertBefore(s, host);
+        }
+        return s;
+    };
+    const applySubs = () => $$('[data-subtabs]').forEach(box => {
+        const k = box.dataset.subtabs;
+        const btns = [...box.querySelectorAll(':scope > .ov-tabs [data-sub-btn]')];
+        if (!btns.length) return;
+        const cur = btns.some(b => b.dataset.subBtn === subs[k]) ? subs[k] : btns[0].dataset.subBtn;
+        btns.forEach(b => { const on = b.dataset.subBtn === cur; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        box.querySelectorAll(':scope > [data-sub]').forEach(p => { p.hidden = p.dataset.sub !== cur; });
+    });
+    const apply = scroll => {
+        let shown = null;
+        $$('[data-panel]').forEach(p => { const on = p.dataset.panel === open; p.hidden = !on; if (on) shown = p; });
+        $$('[data-ov]').forEach(t => { const on = t.dataset.ov === open; t.classList.toggle('ov-on', on); t.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+        const s = strip();
+        if (s) { s.hidden = !open; s.querySelectorAll('[data-ov-chip]').forEach(b => b.classList.toggle('on', b.dataset.ovChip === open)); }
+        if (open) $$('#bdNav a[href^="#"]').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + open));
+        fill();
+        applySubs();
+        if (shown) {
+            window.bdCharts.draw();
+            if (scroll) shown.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // активную кнопку — в середину строки, не трогая прокрутку страницы (scrollIntoView сбил бы её)
+            const chip = s && s.querySelector('[data-ov-chip].on');
+            if (chip) s.scrollLeft = chip.offsetLeft - (s.clientWidth - chip.offsetWidth) / 2;
+        }
+    };
+    const set = (key, scroll) => {
+        open = key && document.querySelector('[data-panel="' + key + '"]') ? key : null;
+        try { history.replaceState(null, '', location.pathname + location.search + (open ? '#' + open : '')); } catch (e) {}
+        apply(scroll);
+    };
+    document.addEventListener('click', e => {
+        const tile = e.target.closest('[data-ov]');
+        if (tile && !e.target.closest('a, input, select, textarea, label, form')) { set(open === tile.dataset.ov ? null : tile.dataset.ov, true); return; }
+        const chip = e.target.closest('[data-ov-chip]');
+        if (chip) { set(chip.dataset.ovChip, true); return; }
+        if (e.target.closest('[data-ov-close]')) {
+            const was = open;
+            set(null, false);
+            const t = was && document.querySelector('[data-ov="' + was + '"]');
+            if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        const sb = e.target.closest('[data-sub-btn]');
+        if (sb) {
+            const box = sb.closest('[data-subtabs]');
+            if (box) { subs[box.dataset.subtabs] = sb.dataset.subBtn; applySubs(); window.bdCharts.draw(); }
+            return;
+        }
+        const a = e.target.closest('a[href^="#"]');
+        if (a && !a.hasAttribute('data-months-open') && document.querySelector('[data-panel]')) {
+            const k = a.getAttribute('href').slice(1);
+            if (k === 'top') { set(null, false); return; }
+            if (document.querySelector('[data-panel="' + k + '"]')) { e.preventDefault(); set(k, true); }
+        }
+    });
+    document.addEventListener('keydown', e => {
+        const t = e.target.closest && e.target.closest('[data-ov]');
+        if (t && e.target === t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); set(open === t.dataset.ov ? null : t.dataset.ov, true); }
+    });
+    window.bdOvApply = () => apply(false);
+    if (document.querySelector('[data-panel]')) set(location.hash.slice(1), !!location.hash);
+    else applySubs();
 })();
 </script>
 @stack('scripts')

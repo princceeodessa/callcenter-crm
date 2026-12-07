@@ -222,7 +222,7 @@
 
     {{-- KPI --}}
     <div class="kpis">
-        <div class="card kpi accent ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="sources" role="button" tabindex="0" aria-expanded="false" title="Источники замеров и динамика — подробно">
+        <div class="card kpi accent ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="sources" data-ov-name="Замеры" role="button" tabindex="0" aria-expanded="false" title="Источники замеров и динамика — подробно">
             <div class="top"><span class="lbl">Замеры</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 21M14 4l6 6M4 14l6 6M9 9l1.5 1.5M13 5l1.5 1.5M5 13l1.5 1.5"/></svg></span>
             </div>
@@ -234,7 +234,7 @@
             @if($showChart)<div class="kpi-chart"><canvas id="sp-m" data-on-accent="1" data-spark="{{ $spark('m', ['замер', 'замера', 'замеров']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="contacts" role="button" tabindex="0" aria-expanded="false" title="Обращения по источникам и исходам — подробно">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="contacts" data-ov-name="Обращения" role="button" tabindex="0" aria-expanded="false" title="Обращения по источникам и исходам — подробно">
             <div class="top"><span class="lbl">Обратились в КЦ</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span>
             </div>
@@ -245,7 +245,7 @@
             @if($showChart)<div class="kpi-chart"><canvas id="sp-c" data-spark="{{ $spark('contacts', ['обращение', 'обращения', 'обращений']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="calls" role="button" tabindex="0" aria-expanded="false" title="Звонки — подробно">
+        <div class="card kpi ov-tile {{ $showChart ? '' : 'no-chart' }}" data-ov="calls" data-ov-name="Звонки" role="button" tabindex="0" aria-expanded="false" title="Звонки — подробно">
             <div class="top"><span class="lbl">Входящие звонки</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3-8.6A2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.4-1.2a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg></span>
             </div>
@@ -256,7 +256,7 @@
             @if($showChart)<div class="kpi-chart"><canvas id="sp-k" data-spark="{{ $spark('calls', ['звонок', 'звонка', 'звонков']) }}"></canvas></div>@endif
         </div>
 
-        <div class="card kpi ov-tile {{ $showChart && $spendTotal > 0 ? '' : 'no-chart' }}" data-ov="ads" role="button" tabindex="0" aria-expanded="false" title="Реклама по площадкам — подробно">
+        <div class="card kpi ov-tile {{ $showChart && $spendTotal > 0 ? '' : 'no-chart' }}" data-ov="ads" data-ov-name="Реклама" role="button" tabindex="0" aria-expanded="false" title="Реклама по площадкам — подробно">
             <div class="top"><span class="lbl">Расход на рекламу</span>
                 <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg></span>
             </div>
@@ -277,7 +277,7 @@
     @endphp
     <div class="ov-tiles">
         @foreach(['profit' => 'Прибыль договоров', 'terminations' => 'Расторжения', 'nonclosures' => 'Незаключённые', 'headwork' => 'Главный по замерщикам'] as $tk => $tl)
-            <div class="card mini ov-tile" data-ov="{{ $tk }}" role="button" tabindex="0" aria-expanded="false">
+            <div class="card mini ov-tile" data-ov="{{ $tk }}" data-ov-name="{{ ['profit' => 'Прибыль', 'headwork' => 'Главный по замерщикам'][$tk] ?? $tl }}" role="button" tabindex="0" aria-expanded="false">
                 <div class="lbl">{{ $tl }}</div>
                 <div class="val num" data-tile-val>…</div>
                 <div class="sub" data-tile-sub>загружаю из CRM БлагоДар</div>
@@ -303,6 +303,9 @@
     <section class="ov-panel" data-panel="contacts" hidden>
     <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
     <div class="sec" id="contacts"><h2>Обращения в колл-центр</h2><span class="note">клиент считается один раз — по первому обращению за период · всё по CRM</span></div>
+    <div class="ov-sub" data-subtabs="contacts">
+    <div class="ov-tabs" role="tablist"><button type="button" data-sub-btn="how" role="tab">Как обращались</button><button type="button" data-sub-btn="table" role="tab">По источникам и исходам</button></div>
+    <div data-sub="how">
     <div class="cc">
         @foreach($how as $h)
             @php $hb = $h['total'] > 0 ? round($h['booked'] / $h['total'] * 100) : 0; @endphp
@@ -323,6 +326,8 @@
         <div class="card mini"><div class="lbl">Ещё в работе</div><div class="val num">{{ $n($ct['open']) }}</div><div class="sub">{{ $share($ct['open'], $ct['total']) }}</div></div>
     </div>
 
+    </div>
+    <div data-sub="table">
     <div class="card tbl-card">
         <div class="tbl-head"><h2>По источникам и исходам</h2><span class="note">нецелевые — по категориям, которые ставит оператор · <a href="{{ request()->fullUrlWithQuery(['export' => 'contacts']) }}">списком в Excel</a></span></div>
         <div class="tbl-wrap"><table class="t compact">
@@ -364,12 +369,17 @@
             </tbody>
         </table></div>
     </div>
+    </div>
+    </div>{{-- .ov-sub --}}
 
     </section>
 
     {{-- Замеры: динамика и источники --}}
     <section class="ov-panel" data-panel="sources" hidden>
     <div class="ov-bar"><button type="button" class="ov-close" data-ov-close>Свернуть ✕</button></div>
+    <div class="ov-sub" data-subtabs="sources">
+    <div class="ov-tabs" role="tablist"><button type="button" data-sub-btn="src" role="tab">Источники замеров</button>@if($showChart)<button type="button" data-sub-btn="days" role="tab">{{ $series['by'] === 'month' ? 'По месяцам' : 'По дням' }}</button>@endif</div>
+    <div data-sub="days">
     {{-- По дням --}}
     @if($showChart)
         <div class="card chartcard" id="days">
@@ -384,6 +394,8 @@
         </div>
     @endif
 
+    </div>
+    <div data-sub="src">
     {{-- Источники замеров --}}
     <div class="sec" id="sources"><h2>Источники замеров</h2><span class="note">только источники с замерами за период{{ $useSheet ? ' · по таблице замеров' : '' }}</span></div>
     @if(count($sourceCards) === 0)
@@ -423,6 +435,8 @@
         </div>
     @endif
 
+    </div>
+    </div>{{-- .ov-sub --}}
     </section>
 
     {{-- Реклама по площадкам --}}
@@ -431,6 +445,9 @@
     <div class="sec" id="ads"><h2>Реклама по площадкам</h2>
         <span class="status-line">@foreach($adsStatus as $st)<span class="{{ $st['warn'] ? 'bad' : '' }}">{{ $st['text'] }}</span>@endforeach</span>
     </div>
+    <div class="ov-sub" data-subtabs="ads">
+    <div class="ov-tabs" role="tablist"><button type="button" data-sub-btn="places" role="tab">Площадки</button>@if(count($vkGroups) > 0)<button type="button" data-sub-btn="vk" role="tab">Группы объявлений VK</button>@endif</div>
+    <div data-sub="places">
     <div class="cc">
         <div class="card">
             <div class="lbl nm">@include('owner._src_logo', ['name' => 'Директ']) Яндекс Директ</div>
@@ -478,6 +495,8 @@
         </div>
     </div>
 
+    </div>
+    <div data-sub="vk">
     @if(count($vkGroups) > 0)
         <div class="card tbl-card" id="clips">
             <div class="tbl-head"><h2>VK Реклама — группы объявлений</h2>@if($vkNote)<span class="note">{{ implode(' · ', $vkNote) }}</span>@endif</div>
@@ -519,6 +538,8 @@
             </table></div>
         </div>
     @endif
+    </div>
+    </div>{{-- .ov-sub --}}
 
     </section>
 
@@ -713,67 +734,6 @@
         if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); }
     });
     window.bdTmApply = apply;
-})();
-(function () {
-    // Сводка плашками (07.12.2026): плашка [data-ov] открывает панель [data-panel] под плашками — одну за раз; повторный клик
-    // или «Свернуть» закрывает. Открытая — в адресе (#profit), переживает автообновление и догрузку блоков; пункты меню
-    // (#contacts, #profit…) открывают свою панель. Цифры плашек блоков CRM БлагоДар — из <i data-tile-src> их шаблонов.
-    var open = null;
-    function fill() {
-        document.querySelectorAll('[data-tile-src]').forEach(function (src) {
-            var t = document.querySelector('[data-ov="' + src.dataset.tileSrc + '"]');
-            if (!t) return;
-            var v = t.querySelector('[data-tile-val]'), s = t.querySelector('[data-tile-sub]');
-            if (v) { v.textContent = src.dataset.val; v.classList.toggle('neg', src.dataset.tone === 'neg'); }
-            if (s) s.textContent = src.dataset.sub;
-        });
-    }
-    function apply(scroll) {
-        var shown = null;
-        document.querySelectorAll('[data-panel]').forEach(function (p) {
-            var on = p.dataset.panel === open;
-            p.hidden = !on;
-            if (on) shown = p;
-        });
-        document.querySelectorAll('[data-ov]').forEach(function (t) {
-            var on = t.dataset.ov === open;
-            t.classList.toggle('ov-on', on);
-            t.setAttribute('aria-expanded', on ? 'true' : 'false');
-        });
-        fill();
-        if (shown) {
-            window.bdCharts.draw();
-            if (scroll) shown.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    }
-    function set(key, scroll) {
-        open = key && document.querySelector('[data-panel="' + key + '"]') ? key : null;
-        try { history.replaceState(null, '', location.pathname + location.search + (open ? '#' + open : '')); } catch (e) {}
-        apply(scroll);
-    }
-    document.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-ov]');
-        if (t && !e.target.closest('a')) { set(open === t.dataset.ov ? null : t.dataset.ov, true); return; }
-        if (e.target.closest('[data-ov-close]')) {
-            var was = open;
-            set(null, false);
-            var tile = was && document.querySelector('[data-ov="' + was + '"]');
-            if (tile) tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-        }
-        var a = e.target.closest('a[href^="#"]');
-        if (a && !a.hasAttribute('data-months-open')) {
-            var k = a.getAttribute('href').slice(1);
-            if (k === 'top') { set(null, false); return; }
-            if (document.querySelector('[data-panel="' + k + '"]')) { e.preventDefault(); set(k, true); }
-        }
-    });
-    document.addEventListener('keydown', function (e) {
-        var t = e.target.closest && e.target.closest('[data-ov]');
-        if (t && e.target === t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); set(open === t.dataset.ov ? null : t.dataset.ov, true); }
-    });
-    window.bdOvApply = function () { apply(false); };
-    set(location.hash.slice(1), !!location.hash);
 })();
 (function () {
     var busy = false;

@@ -46,6 +46,10 @@
     @foreach($pf['stale'] as $warn)
         <div class="card empty-card bad">Данные могут быть устаревшими: {{ $warn }}</div>
     @endforeach
+    {{-- 07.12.2026: блок вкладками — не листать: заключено / деньги получены / чистыми / по замерщикам и месяцам --}}
+    <div class="ov-sub" data-subtabs="profit">
+    <div class="ov-tabs" role="tablist"><button type="button" data-sub-btn="signed" role="tab">Заключено</button><button type="button" data-sub-btn="done" role="tab">Деньги получены</button>@if($net !== null)<button type="button" data-sub-btn="net" role="tab">Чистыми</button>@endif @if(count($pf['by_measurer']) > 0 || count($pf['by_month']) > 1)<button type="button" data-sub-btn="tables" role="tab">{{ count($pf['by_month']) > 1 ? 'По замерщикам и месяцам' : 'По замерщикам' }}</button>@endif</div>
+    <div data-sub="signed">
     <div class="pf-basis"><b>Заключено за период</b><span>по дню договора — эти деньги ещё придут</span></div>
     <div class="kpis4 profit-kpis">
         <div class="card mini">
@@ -91,6 +95,8 @@
         </div>
     @endif
 
+    </div>
+    <div data-sub="done">
     <div class="pf-basis" id="profit-done"><b>Завершено за период — деньги получены</b><span>договоры, у которых все заказы в 1С «Завершен», по дню завершения</span>
         @if($dnT)<a class="tm-more" href="{{ route('owner.ceilings', ['report' => 'profit'] + request()->only(['period', 'from', 'to'])) }}">Подробно: каждый договор →</a>@endif</div>
     @if($dnT)
@@ -131,6 +137,8 @@
         <div class="card empty-card">{{ $done['message'] ??'Завершённые договоры и полученные деньги считаются в CRM БлагоДар — появятся здесь, когда их выдача начнёт их отдавать.' }}</div>
     @endif
 
+    </div>
+    <div data-sub="net">
     @if($net !== null)
         <div class="card net-card">
             <div class="net-col">
@@ -156,6 +164,8 @@
         </div>
     @endif
 
+    </div>
+    <div data-sub="tables">
     {{-- «Куда уходят деньги» с 04.12.2026 — в раскрытии плитки «Потратим» (owner/_pf_costs) --}}
 
     <div class="profit-tables">
@@ -206,4 +216,6 @@
         <div class="profit-more"><a class="export" href="{{ $pf['url'] }}" target="_blank" rel="noopener">Подробно в CRM БлагоДар
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div>
     @endif
+    </div>
+    </div>{{-- .ov-sub --}}
 @endif
