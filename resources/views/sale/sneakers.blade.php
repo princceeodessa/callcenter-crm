@@ -5,6 +5,7 @@
     sale.quick.store, что и раньше: сделка, списание, уведомление руководителю, чек). Белые пары продаются через 1С —
     как прежде, плитка только с белыми помечена «1С», продать её здесь нельзя. Закупка и прибыль — только руководителю.
     Поиск по размеру (01.11.2026): чип «Размер» или размер в строке поиска («42») — модели с этим размером, плитка подсвечена.
+    «Списать без продажи» (07.12.2026): переключатель в листе — возврат поставщику, взял Рустам, подарок; в продажи и кассу не идёт.
 --}}
 @php
     $ui = \App\Support\Ui\Sneakers::class;
@@ -59,6 +60,11 @@
             <a class="ns-btn ns-sm" href="{{ route('deals.receipt', $done['deal_id']) }}" target="_blank" rel="noopener"><svg class="ns-icon ns-sm" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>Чек</a>
             <a class="ns-btn ns-sm" href="{{ route('deals.show', $done['deal_id']) }}">Открыть сделку</a>
         </div>
+    @endif
+    @if($written)
+        <div class="ns-flash ns-ok" role="status">{!! $ui::icon('check', 'ns-sm') !!}<span><b>Списано без продажи: {{ $written->item?->display_name ?? 'пара' }} × {{ $written->quantity }}</b>
+            — {{ $written->reason_label }}@if($written->note) ({{ $written->note }})@endif. В продажи и кассу не попало.@if($written->white_qty > 0) <b>Пара белая — в 1С она осталась на остатке, спишите её и там.</b>@endif</span>
+            <a class="ns-btn ns-sm" href="{{ route('writeoffs.index') }}">Все списания</a></div>
     @endif
     @if(request()->filled('scan'))
         <div class="ns-flash ns-info" role="status">{!! $ui::icon('scan', 'ns-sm') !!}<span>Отсканировано: <b>{{ $q }}</b> — открыта продажа.</span>
@@ -161,6 +167,7 @@
         @endforelse
         <div class="ns-empty ns-sm" id="nsRcNoToday" hidden>{!! $ui::icon('sell') !!}<b>Сегодня продаж ещё не было</b>Выберите размер слева</div>
         <a class="ns-rc-more" href="{{ route('sale.day') }}">Все продажи за день →</a>
+        <a class="ns-rc-more" href="{{ route('writeoffs.index') }}">Списано без продажи →</a>
         @if(Route::has('certificates.index'))<a class="ns-rc-more" href="{{ route('certificates.index') }}">Продать подарочный сертификат →</a>@endif
     </div>
 </aside>
@@ -176,6 +183,15 @@
         <div class="ns-sb-t"><b id="nsSbName"></b><span>Размер <b id="nsSbSize"></b> · в наличии <b id="nsSbAvail"></b> · <span class="ns-mono" id="nsSbArt"></span></span></div>
         <button class="ns-m-x" type="button" data-sb-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="ns-sb-b">
+        {{-- 07.12.2026: пара уходит без денег (возврат поставщику, взял Рустам, подарок) — не продажа, а списание --}}
+        <div class="ns-seg ns-sb-mode" id="nsSbMode" role="tablist"><button type="button" class="ns-on" data-mode="sale">Продажа</button><button type="button" data-mode="wo">Списать без продажи</button></div>
+        <div class="ns-sb-wo" id="nsWo" hidden>
+            <input type="hidden" name="reason" id="nsWoReason">
+            <div class="ns-field"><label>Почему пара уходит без денег</label><div class="ns-srcs" id="nsWoReasons">@foreach(\App\Models\StockWriteoff::REASONS as $rv => $rl)<button class="ns-chipf ns-sm" type="button" data-v="{{ $rv }}">{{ $rl }}</button>@endforeach</div></div>
+            <div class="ns-field"><label>Комментарий <i id="nsWoNoteI">— необязательно</i></label><input name="note" id="nsWoNote" maxlength="200" autocomplete="off" placeholder="например: Пойзон, брак подошвы · блогеру за обзор"></div>
+            <div class="ns-flash ns-warn" id="nsWoWhite" hidden><span>Белая пара — в 1С она останется на остатке: после списания здесь спишите её и в 1С.</span></div>
+            <div class="ns-muted ns-sb-wo-hint">Пара уйдёт со склада, но в продажи, кассу и прибыль не попадёт. Все списания — «Списания» в меню.</div>
+        </div>
         <div class="ns-flash ns-warn" id="wNote" hidden>{!! $ui::icon('x', 'ns-sm') !!}<span>Белая пара — её пробивают в 1С (чек на кассе), продажа подтянется в CRM сама. Не пробивается в 1С — отметьте ниже и продайте здесь.</span></div>
         {{-- 02.12.2026: в 1С пробить не вышло — продавец сам продаёт белую пару в CRM; в 1С из CRM она не уходит --}}
         <label class="ns-wcrm" id="wCrm" hidden><input type="checkbox" name="white_crm" value="1" id="wCrmCb">
@@ -183,8 +199,8 @@
         <div class="ns-flash ns-info" id="nsSbMixed" hidden><span></span></div>
         <div class="ns-sb-row">
             <div class="ns-field"><label>Кол-во</label><div class="ns-step"><button type="button" data-d="-1" aria-label="Меньше">−</button><input name="qty" id="nsSbQ" type="number" value="1" min="1"><button type="button" data-d="1" aria-label="Больше">+</button></div></div>
-            <div class="ns-field"><label>Цена за пару, ₽</label><input name="price" id="nsSbP" type="number" step="0.01" min="0" inputmode="decimal"></div>
-            <div class="ns-field"><label>Оплата</label><div class="ns-seg" id="nsSbPay">@foreach(\App\Models\Deal::PAYMENT_METHODS as $pv => $pl)@if($pv !== 'certificate' || $certNominals)<button type="button" data-v="{{ $pv }}">{{ $pl }}</button>@endif @endforeach</div></div>
+            <div class="ns-field" data-sale><label>Цена за пару, ₽</label><input name="price" id="nsSbP" type="number" step="0.01" min="0" inputmode="decimal"></div>
+            <div class="ns-field" data-sale><label>Оплата</label><div class="ns-seg" id="nsSbPay">@foreach(\App\Models\Deal::PAYMENT_METHODS as $pv => $pl)@if($pv !== 'certificate' || $certNominals)<button type="button" data-v="{{ $pv }}">{{ $pl }}</button>@endif @endforeach</div></div>
         </div>
         {{-- оплата подарочным сертификатом: какие номиналы принёс клиент; дороже — доплата; дешевле — сдача (или сгорает) --}}
         <div class="ns-sb-cert" id="nsSbCert" hidden>
@@ -194,11 +210,11 @@
             <div class="ns-field" id="nsSbExtra" hidden><label id="nsSbExtraL">Доплата</label><input type="hidden" name="pay_extra" id="nsSbExtraV">
                 <div class="ns-seg" id="nsSbExtraSeg">@foreach(\App\Support\Sales\GiftCertificates::moneyMethods() as $pv => $pl)<button type="button" data-v="{{ $pv }}">{{ $pl }}</button>@endforeach<button type="button" data-v="" data-burn hidden>Сгорает</button></div></div>
         </div>
-        <div class="ns-field"><label>Откуда клиент</label><div class="ns-srcs" id="nsSbSrc">
+        <div class="ns-field" data-sale><label>Откуда клиент</label><div class="ns-srcs" id="nsSbSrc">
             <button class="ns-chipf ns-sm ns-on" type="button" data-v="">Не важно</button>
             @foreach(\App\Models\Deal::SNEAKER_SOURCES as $so)<button class="ns-chipf ns-sm" type="button" data-v="{{ $so }}">{{ $so }}</button>@endforeach
         </div></div>
-        <div class="ns-sb-row2">
+        <div class="ns-sb-row2" data-sale>
             <div class="ns-field"><label>Имя клиента <i>— необязательно</i></label><input name="client_name" maxlength="255" placeholder="Например, Анна" autocomplete="off"></div>
             <div class="ns-field"><label>Телефон <i>— необязательно</i></label><input name="client_phone" maxlength="32" placeholder="+7 ___ ___-__-__" inputmode="tel" autocomplete="off"></div>
         </div>
@@ -340,11 +356,50 @@
     const onlyWhite = () => tile && +tile.dataset.white > 0 && +tile.dataset.other <= 0;
     const wCb = $('wCrmCb');
     wCb.addEventListener('change', () => upd());
+    /* «Списать без продажи» (07.12.2026): тот же лист, другая форма — причина и комментарий вместо цены и оплаты */
+    const SALE_URL = bar.action, WO_URL = @json(route('writeoffs.store'));
+    const woReason = $('nsWoReason'), woNote = $('nsWoNote'), woBtns = [...bar.querySelectorAll('#nsWoReasons button')];
+    let mode = 'sale';
+    const whiteNotes = () => {
+        const wo = mode === 'wo';
+        $('wNote').hidden = wo || !onlyWhite();
+        $('wCrm').hidden = wo || !onlyWhite();
+        const mixed = $('nsSbMixed');
+        mixed.hidden = wo || !(tile && +tile.dataset.white > 0 && +tile.dataset.other > 0);
+        if (!mixed.hidden) mixed.querySelector('span').textContent = 'Белых ' + tile.dataset.white + ', серых ' + tile.dataset.other + ' — здесь продаётся серая, белые — через 1С.';
+    };
+    const setMode = (m) => {
+        mode = m;
+        const wo = m === 'wo';
+        bar.action = wo ? WO_URL : SALE_URL;
+        $('nsWo').hidden = !wo;
+        bar.querySelectorAll('[data-sale]').forEach((el) => { el.hidden = wo; });
+        if (wo) certBox.hidden = true;   // оплата сертификатом — только у продажи (вернётся в upd → certInfo)
+        bar.querySelectorAll('#nsSbMode button').forEach((b) => b.classList.toggle('ns-on', b.dataset.mode === m));
+        whiteNotes();
+        upd();
+    };
+    bar.querySelectorAll('#nsSbMode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    const setReason = (v) => {
+        woReason.value = v;
+        woBtns.forEach((x) => x.classList.toggle('ns-on', x.dataset.v === v));
+        $('nsWoNoteI').textContent = v === 'other' ? '— обязательно' : '— необязательно';
+    };
+    woBtns.forEach((b) => b.addEventListener('click', () => setReason(b.dataset.v)));
     const upd = () => {
         if (!tile) return;
         const max = +tile.dataset.avail;
         let k = Math.max(1, Math.min(max, parseInt(qi.value, 10) || 1));
         qi.value = k;
+        if (mode === 'wo') {
+            let w = 'Списание: <b>' + k + ' ' + plural(k, 'пара', 'пары', 'пар') + '</b>';
+            if (tile.dataset.cost !== undefined) w += '<br>по закупке ' + rub(parseFloat(tile.dataset.cost) * k);   // закупка — только у руководителя
+            $('nsSbSum').innerHTML = w;
+            $('nsWoWhite').hidden = !(+tile.dataset.white > 0 && +tile.dataset.other < k);
+            go.innerHTML = '<svg class="ns-icon ns-sm" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11"/></svg>Списать ' + k + ' ' + plural(k, 'пару', 'пары', 'пар');
+            go.disabled = false;
+            return;
+        }
         const price = parseFloat(pi.value) || 0, total = price * k;
         let html = 'Итого <b>' + rub(total) + '</b>';
         if (tile.dataset.cost !== undefined && price > 0) {                 // прибыль — только у руководителя (закупка в разметке только у него)
@@ -353,6 +408,7 @@
         } else if (!price) {
             html += '<br><span class="ns-tag ns-warn">укажите цену</span>';
         }
+        if (price > 0 && price < 10) html += '<br><span class="ns-tag ns-warn">Пара уходит без денег? Это «Списать без продажи» сверху</span>';
         html += certInfo(total);
         $('nsSbSum').innerHTML = html;
         const crm = onlyWhite() && wCb.checked;
@@ -375,14 +431,10 @@
         qi.value = 1; qi.max = t.dataset.avail;
         certNoms.forEach((el) => { el.querySelector('input').value = 0; el.querySelector('i').textContent = 0; el.classList.remove('ns-on'); });
         pi.value = t.dataset.price || '';
-        $('wNote').hidden = !onlyWhite();
-        $('wCrm').hidden = !onlyWhite();
         wCb.checked = false;
-        const mixed = $('nsSbMixed');
-        mixed.hidden = !(+t.dataset.white > 0 && +t.dataset.other > 0);
-        if (!mixed.hidden) mixed.querySelector('span').textContent = 'Белых ' + t.dataset.white + ', серых ' + t.dataset.other + ' — здесь продаётся серая, белые — через 1С.';
+        setReason(''); woNote.value = '';
         bar.hidden = false;
-        upd(); updSteps();
+        setMode('sale'); updSteps();
         setTimeout(() => { pi.focus(); pi.select(); }, 40);
     };
     const closeSell = () => {
@@ -406,6 +458,14 @@
     }));
     bar.addEventListener('submit', (e) => {
         if (!$('nsSbItem').value) { e.preventDefault(); return; }
+        if (mode === 'wo') {
+            if (!woReason.value) { e.preventDefault(); ns.toast('Выберите, почему пара уходит без продажи'); return; }
+            if (woReason.value === 'other' && !woNote.value.trim()) { e.preventDefault(); ns.toast('Напишите, почему списываете пару'); woNote.focus(); return; }
+            const k = parseInt(qi.value, 10) || 1;
+            if (!confirm('Списать ' + $('nsSbName').textContent + ', р. ' + $('nsSbSize').textContent + ' × ' + k + ' без продажи? В продажи и кассу не попадёт.')) { e.preventDefault(); return; }
+            go.disabled = true;
+            return;
+        }
         if (onlyWhite() && !wCb.checked) { e.preventDefault(); ns.toast('Белая пара пробивается в 1С. Не пробивается — отметьте «В 1С не пробито»'); return; }
         if (!(parseFloat(pi.value) > 0)) { e.preventDefault(); ns.toast('Укажите цену за пару'); pi.focus(); return; }
         if (byCert() && !certValue()) { e.preventDefault(); ns.toast('Отметьте, какими сертификатами платит клиент'); return; }
@@ -466,7 +526,11 @@
     filter();
     const preItem = new URLSearchParams(location.search).get('item');
     const pre = preItem ? document.querySelector('#nsPlist .ns-sz:not(.ns-off)[data-item="' + CSS.escape(preItem) + '"]') : null;
-    if (pre) { pre.closest('.ns-prow').hidden = false; pre.scrollIntoView({ block: 'center' }); openSell(pre); }
+    if (pre) {
+        pre.closest('.ns-prow').hidden = false; pre.scrollIntoView({ block: 'center' }); openSell(pre);
+        const oldWo = @json(old('reason'));
+        if (oldWo) { setMode('wo'); setReason(oldWo); woNote.value = @json(old('note', '')); }
+    }
     else sq.focus();
 })();
 </script>

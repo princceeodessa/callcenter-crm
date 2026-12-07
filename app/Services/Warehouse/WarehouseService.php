@@ -6,6 +6,7 @@ use App\Models\Deal;
 use App\Models\Purchase;
 use App\Models\StockMark;
 use App\Models\StockMovement;
+use App\Models\StockWriteoff;
 use App\Models\User;
 use App\Models\UserNotification;
 use App\Models\WarehouseConsignment;
@@ -203,11 +204,14 @@ class WarehouseService
             ->groupBy('warehouse_item_id')->selectRaw('warehouse_item_id, SUM(stocked_quantity) q')->pluck('q', 'warehouse_item_id');
         $out = Deal::whereIn('warehouse_item_id', $ids)->where('stock_white', true)->whereNotNull('stock_deducted_at')
             ->groupBy('warehouse_item_id')->selectRaw('warehouse_item_id, SUM(sold_quantity) q')->pluck('q', 'warehouse_item_id');
+        // белые пары, списанные без продажи (07.12.2026)
+        $off = StockWriteoff::withoutGlobalScopes()->whereIn('warehouse_item_id', $ids)->whereNull('cancelled_at')->where('white_qty', '>', 0)
+            ->groupBy('warehouse_item_id')->selectRaw('warehouse_item_id, SUM(white_qty) q')->pluck('q', 'warehouse_item_id');
 
         $res = [];
         foreach ($items as $item) {
             $qty = max(0, (int) $item->quantity);
-            $white = max(0, min($qty, (int) ($in[$item->id] ?? 0) - (int) ($out[$item->id] ?? 0)));
+            $white = max(0, min($qty, (int) ($in[$item->id] ?? 0) - (int) ($out[$item->id] ?? 0) - (int) ($off[$item->id] ?? 0)));
             $res[$item->id] = ['white' => $white, 'other' => $qty - $white];
         }
 
@@ -294,6 +298,52 @@ class WarehouseService
             return;
         }
         DB::transaction(fn () => $this->changeQty($item, $delta, 'adjust', $note ?? 'Ручная корректировка остатка', 'manual', null));
+    }
+
+    // ===================== Списание без продажи (07.12.2026) =====================
+
+    /**
+     * Пара уходит со склада не продажей: возврат поставщику, взял Рустам, подарок / бартер. В продажи, кассу и прибыль
+     * не идёт. Сначала списываются серые пары размера, не хватило — белые (их белый остаток уменьшается).
+     */
+    public function writeOff(WarehouseItem $item, int $qty, string $reason, ?string $note): StockWriteoff
+    {
+        return DB::transaction(function () use ($item, $qty, $reason, $note) {
+            $item = WarehouseItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            if ($qty < 1 || $qty > max(0, $item->available)) {
+                throw new \RuntimeException('Столько пар этого размера на складе нет.');
+            }
+            $split = $this->whiteSplit($item);
+            $w = StockWriteoff::create([
+                'account_id' => $item->account_id,
+                'warehouse_item_id' => $item->id,
+                'quantity' => $qty,
+                'white_qty' => min($split['white'], max(0, $qty - $split['other'])),
+                'reason' => $reason,
+                'note' => $note,
+                'unit_cost' => $item->avg_cost,
+                'written_at' => now(),
+                'user_id' => Auth::id(),
+            ]);
+            $this->changeQty($item, -$qty, 'writeoff', mb_substr($w->reason_label.($note ? ' — '.$note : '').' · списание #'.$w->id, 0, 255), 'writeoff', $w->id);
+
+            return $w;
+        });
+    }
+
+    /** Отменить списание — пары возвращаются на склад (руководитель и владелец) */
+    public function cancelWriteOff(StockWriteoff $w): void
+    {
+        if ($w->cancelled_at) {
+            return;
+        }
+        DB::transaction(function () use ($w) {
+            $item = WarehouseItem::whereKey($w->warehouse_item_id)->lockForUpdate()->first();
+            if ($item) {
+                $this->changeQty($item, (int) $w->quantity, 'writeoff_reversal', 'Отмена списания #'.$w->id.' — пара вернулась на склад', 'writeoff', $w->id);
+            }
+            $w->forceFill(['cancelled_at' => now(), 'cancelled_by' => Auth::id()])->save();
+        });
     }
 
     // ===================== Реализация (посредники) =====================

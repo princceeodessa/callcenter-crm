@@ -67,7 +67,7 @@ class WarehouseController extends Controller
             'in' => 'Приход', 'in_adjust' => 'Корректировка прихода', 'in_reversal' => 'Откат прихода', 'out' => 'Продажа',
             'out_reversal' => 'Возврат на склад', 'return' => 'Возврат продажи', 'reserve' => 'Резерв', 'reserve_release' => 'Снятие резерва',
             'replenish' => 'Пополнение', 'adjust' => 'Корректировка', 'consign_out' => 'Передано посреднику', 'consign_resolve' => 'Снято с реализации',
-            'consign_sold' => 'Продано посредником',
+            'consign_sold' => 'Продано посредником', 'writeoff' => 'Списано без продажи', 'writeoff_reversal' => 'Отмена списания',
         ];
         $movements = StockMovement::query()
             ->with(['item:id,brand,model,size', 'user:id,name'])

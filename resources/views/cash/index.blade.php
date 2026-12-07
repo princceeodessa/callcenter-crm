@@ -86,7 +86,7 @@
 </div>
 
 <div class="ns-sec-h">Продажи <span class="ns-sm">{{ $word($t['count'], 'продажа', 'продажи', 'продаж') }}</span>
-    @if($t['tiny'] > 0)<span class="ns-tag ns-warn">{{ $t['tiny'] }} за 1 ₽ — проверьте</span>@endif</div>
+    @if($t['tiny'] > 0)<span class="ns-tag">{{ $t['tiny'] }} за 1 ₽ — взял Рустам</span>@endif</div>
 <div class="ns-panel" style="overflow:auto">
     @if(count($state['sales']) === 0)
         <div class="ns-empty ns-sm">{!! $ui::icon('cash') !!}<b>Продаж пока нет</b>{{ $isNow ? 'с '.$from->format('d.m.Y H:i') : 'за этот промежуток' }}</div>
@@ -99,7 +99,7 @@
                     <td class="ns-muted" style="white-space:nowrap">{{ $s['at']->format('d.m H:i') }}</td>
                     <td><a class="ns-link" href="{{ route('deals.show', $s['id']) }}">{{ $s['name'] }}</a>@if($s['qty'] > 1) × {{ $s['qty'] }}@endif
                         @if($s['outside_1c'])<span class="ns-tag ns-out1c">мимо 1С</span>@endif
-                        @if($s['tiny'])<span class="ns-tag ns-warn" title="продажа за 1 ₽ — скорее всего не продажа">проверьте</span>@endif</td>
+                        @if($s['tiny'])<span class="ns-tag" title="пару за 1 ₽ взял Рустам">взял Рустам</span>@endif</td>
                     <td class="ns-muted">{{ $s['pay_label'] ?? 'не указано' }}@if($s['cert'] > 0)<div class="ns-sm">сертификатом {{ $rub($s['cert']) }}</div>@endif</td>
                     <td class="ns-num"><b>{{ $rub($s['amount']) }}</b></td>
                     @if($seesCost)
@@ -124,6 +124,24 @@
             <tbody>
             @foreach($state['expenses'] as $e)
                 <tr><td class="ns-muted">{{ $e['at']->format('d.m H:i') }}</td><td>{{ $e['description'] }}</td><td class="ns-muted">{{ $e['who'] ?? '—' }}</td><td class="ns-num"><b>{{ $rub($e['amount']) }}</b></td></tr>
+            @endforeach
+            </tbody>
+        </table>
+    </div>
+@endif
+
+@if(count($state['writeoffs']) > 0)
+    <div class="ns-sec-h">Списано без продажи <span class="ns-sm">денег за эти пары нет — в сумму к передаче не входят</span></div>
+    <div class="ns-panel" style="overflow:auto">
+        <table class="ns-tbl">
+            <thead><tr><th>Когда</th><th>Пара</th><th>Почему</th><th>Кто</th>@if($seesCost)<th class="ns-num">Закупка</th>@endif</tr></thead>
+            <tbody>
+            @foreach($state['writeoffs'] as $w)
+                <tr><td class="ns-muted" style="white-space:nowrap">{{ $w['at']->format('d.m H:i') }}</td>
+                    <td>{{ $w['name'] }}@if($w['qty'] > 1) × {{ $w['qty'] }}@endif</td>
+                    <td>{{ $w['reason'] }}@if($w['note'])<div class="ns-sm ns-muted">{{ $w['note'] }}</div>@endif</td>
+                    <td class="ns-muted">{{ $w['who'] ?? '—' }}</td>
+                    @if($seesCost)<td class="ns-num ns-muted">{{ $w['cost'] !== null ? $rub($w['cost']) : '—' }}</td>@endif</tr>
             @endforeach
             </tbody>
         </table>

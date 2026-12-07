@@ -185,6 +185,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/cash', [\App\Http\Controllers\CashBoxController::class, 'index'])->name('cash.index');
             Route::post('/cash/handover', [\App\Http\Controllers\CashBoxController::class, 'handover'])->name('cash.handover');
             Route::delete('/cash/handover/{handover}', [\App\Http\Controllers\CashBoxController::class, 'destroy'])->name('cash.handover.destroy');
+            // «Списать без продажи» (07.12.2026): возврат поставщику, взял Рустам, подарок — в продажи и кассу не идёт
+            Route::get('/writeoffs', [\App\Http\Controllers\StockWriteoffController::class, 'index'])->name('writeoffs.index');
+            Route::post('/writeoffs', [\App\Http\Controllers\StockWriteoffController::class, 'store'])->name('writeoffs.store');
+            Route::delete('/writeoffs/{writeoff}', [\App\Http\Controllers\StockWriteoffController::class, 'destroy'])->name('writeoffs.destroy');
         });
         // «Продажи за день» — и владельцу (он видит только отчёты), поэтому не 'purchases', а все роли кроссовок
         Route::get('/sale/day', [SneakerDailySalesController::class, 'index'])

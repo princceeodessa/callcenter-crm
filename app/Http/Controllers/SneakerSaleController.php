@@ -8,6 +8,7 @@ use App\Models\DealActivity;
 use App\Models\DealStageHistory;
 use App\Models\Pipeline;
 use App\Models\PipelineStage;
+use App\Models\StockWriteoff;
 use App\Models\WarehouseItem;
 use App\Models\WarehouseProduct;
 use App\Services\Warehouse\WarehouseService;
@@ -135,8 +136,11 @@ class SneakerSaleController extends Controller
 
         $done = request()->filled('sold') ? $this->soldInfo((int) request('sold'), $user) : null;
         $certNominals = GiftCertificates::nominals($accId)->pluck('nominal')->all();   // оплата подарочным сертификатом
+        // «Списать без продажи» (07.12.2026) — баннер после списания
+        $written = request()->filled('written') ? StockWriteoff::with('item')->where('account_id', $accId)->whereKey((int) request('written'))
+            ->whereNull('cancelled_at')->where('written_at', '>=', now()->subHour())->first() : null;
 
-        return view('sale.sneakers', compact('products', 'brands', 'otherBrands', 'recentSales', 'todaySum', 'seesCost', 'done', 'certNominals'));
+        return view('sale.sneakers', compact('products', 'brands', 'otherBrands', 'recentSales', 'todaySum', 'seesCost', 'done', 'certNominals', 'written'));
     }
 
     public function store(Request $request, WarehouseService $warehouse)

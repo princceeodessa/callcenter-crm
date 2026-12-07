@@ -6,6 +6,7 @@ use App\Models\CashHandover;
 use App\Models\Deal;
 use App\Models\GiftCertificateSale;
 use App\Models\ShopExpense;
+use App\Models\StockWriteoff;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
@@ -82,7 +83,7 @@ class CashBox
                 'profit' => $cost !== null ? round($amount - $cost, 2) : null,
                 'seller' => $d->responsible?->name,
                 'outside_1c' => (bool) $d->white_outside_1c,
-                'tiny' => $amount > 0 && $amount < 10,   // продажа за 1 ₽ — скорее всего не продажа, стоит проверить
+                'tiny' => $amount > 0 && $amount < 10,   // продажа за 1 ₽ — Глеб 07.12.2026: «это пары, которые взял Рустам»
             ];
         })->values()->all();
 
@@ -108,6 +109,14 @@ class CashBox
                 'amount' => round((float) $e->amount, 2), 'who' => $e->user?->name])
             ->values()->all();
 
+        // списано без продажи (07.12.2026) — денег за эти пары нет, в сумму к передаче не входят; для сведения
+        $writeoffs = StockWriteoff::withoutGlobalScopes()->where('account_id', $accountId)->whereNull('cancelled_at')
+            ->where('written_at', '>=', $from)->where('written_at', '<', $to)
+            ->with(['item:id,brand,model,size', 'user:id,name'])->orderBy('written_at')->get()
+            ->map(fn (StockWriteoff $w) => ['id' => $w->id, 'at' => $w->written_at, 'name' => $w->item?->display_name ?? 'Пара удалена со склада',
+                'qty' => (int) $w->quantity, 'reason' => $w->reason_label, 'note' => $w->note, 'cost' => $w->cost, 'who' => $w->user?->name])
+            ->values()->all();
+
         $col = collect($sales);
         $money = round((float) $col->sum('money'), 2);
         $change = round((float) $col->sum('change'), 2);
@@ -122,6 +131,7 @@ class CashBox
             'sales' => $sales,
             'returns' => $returns,
             'expenses' => $expenses,
+            'writeoffs' => $writeoffs,
             'by_method' => array_filter($byMethod, fn ($v) => abs($v) >= 0.01),
             'totals' => [
                 'count' => count($sales),

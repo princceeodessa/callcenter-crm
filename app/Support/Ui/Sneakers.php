@@ -27,6 +27,7 @@ class Sneakers
         'wallet' => '<path d="M17 7V5a1 1 0 00-1-1H5a2 2 0 00-2 2v12a2 2 0 002 2h14a1 1 0 001-1v-3"/><path d="M3 6a2 2 0 002 2h14a1 1 0 011 1v3h-4a2 2 0 000 4h4"/><path d="M16 14h.01"/>',
         'cash' => '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v.01M18 14v.01"/>',
         'box' => '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+        'boxout' => '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 4-2.2M12 13v8M17 17h5M19.5 14.5L22 17l-2.5 2.5"/>',
         'inbox' => '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/>',
         'truck' => '<path d="M1 4h14v12H1zM15 9h4l4 4v3h-8"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/>',
         'chart' => '<path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/>',
@@ -147,6 +148,7 @@ class Sneakers
                 $shop ? $item('certificates.index', 'Сертификаты', 'gift', 'certificates.*') : null,
                 $shop || $owner ? $item('expenses.index', 'Расходы', 'wallet', 'expenses.*') : null,
                 $shop || $owner ? $item('cash.index', 'Касса', 'cash', 'cash.*') : null,   // 07.12.2026: деньги к передаче
+                $shop || $owner ? $item('writeoffs.index', 'Списания', 'boxout', 'writeoffs.*') : null,   // 07.12.2026: пары без продажи
                 $shop ? $item('scan', 'Скан', 'scan', 'scan') : null,
             ],
             'Склад' => [
