@@ -353,6 +353,7 @@ window.bdCharts = (function () {
     let open = null;
     const subs = {};
     const $$ = s => [...document.querySelectorAll(s)];
+    const anim = el => { el.classList.remove('ov-anim'); void el.offsetWidth; el.classList.add('ov-anim'); el.addEventListener('animationend', () => el.classList.remove('ov-anim'), { once: true }); };
     const fill = () => $$('[data-tile-src]').forEach(src => {
         const t = document.querySelector('[data-ov="' + src.dataset.tileSrc + '"]');
         if (!t) return;
@@ -401,7 +402,8 @@ window.bdCharts = (function () {
         applySubs();
         if (shown) {
             window.bdCharts.draw();
-            if (scroll) shown.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // мягкое появление — только когда открыли сами (автообновление раз в 30 с не мигает)
+            if (scroll) { anim(shown); shown.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
             // активную кнопку — в середину строки, не трогая прокрутку страницы (scrollIntoView сбил бы её)
             const chip = s && s.querySelector('[data-ov-chip].on');
             if (chip) s.scrollLeft = chip.offsetLeft - (s.clientWidth - chip.offsetWidth) / 2;
@@ -427,7 +429,13 @@ window.bdCharts = (function () {
         const sb = e.target.closest('[data-sub-btn]');
         if (sb) {
             const box = sb.closest('[data-subtabs]');
-            if (box) { subs[box.dataset.subtabs] = sb.dataset.subBtn; applySubs(); window.bdCharts.draw(); }
+            if (box) {
+                subs[box.dataset.subtabs] = sb.dataset.subBtn;
+                applySubs();
+                window.bdCharts.draw();
+                const pane = box.querySelector(':scope > [data-sub="' + sb.dataset.subBtn + '"]');
+                if (pane) anim(pane);
+            }
             return;
         }
         const a = e.target.closest('a[href^="#"]');

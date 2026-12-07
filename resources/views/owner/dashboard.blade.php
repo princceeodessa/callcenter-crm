@@ -110,12 +110,14 @@
     @php $showCerts = ($certs['sold_qty'] ?? 0) > 0 || ($certs['redeemed_count'] ?? 0) > 0 || ($certs['cashed_qty'] ?? 0) > 0 || abs($certs['outstanding'] ?? 0) > 0; @endphp
     <div class="ov-tiles ov-t3">
         <div class="card mini ov-tile" data-ov="stock" data-ov-name="Склад" role="button" tabindex="0" aria-expanded="false">
+            @include('owner._ov_icon', ['i' => 'stock'])
             <div class="lbl">Склад в деньгах</div>
             <div class="val num">{{ $money($stockCostValue) }} ₽</div>
             <div class="sub">по закупке · {{ $totalUnits }} пар на складе@if($inDeliveryUnits > 0) · в доставке {{ $inDeliveryUnits }}@endif</div>
             <div class="ov-more"><i class="tm-chev"></i>склад подробно</div>
         </div>
         <div class="card mini ov-tile" data-ov="balance" data-ov-name="Вложения и поставщики" role="button" tabindex="0" aria-expanded="false">
+            @include('owner._ov_icon', ['i' => 'balance'])
             <div class="lbl">Поставщики должны</div>
             <div class="val num" style="{{ ($balance['owed'] ?? 0) > 0 ? 'color:var(--neg)' : '' }}">{{ $balance['owed'] !== null ? $money($balance['owed']).' ₽' : '—' }}</div>
             <div class="sub">вложено {{ $balance['values']['invested'] !== null ? $money($balance['values']['invested']).' ₽' : '—' }} · продажи за всё время {{ $money($balance['sales']) }} ₽</div>
@@ -123,6 +125,7 @@
         </div>
         @if($showCerts)
             <div class="card mini ov-tile" data-ov="certs" data-ov-name="Сертификаты" role="button" tabindex="0" aria-expanded="false">
+                @include('owner._ov_icon', ['i' => 'certs'])
                 <div class="lbl">Сертификаты на руках</div>
                 <div class="val num">{{ $money(max(0, $certs['outstanding'])) }} ₽</div>
                 <div class="sub">продано за период {{ $certs['sold_qty'] }} шт на {{ $money($certs['sold_amount']) }} ₽</div>

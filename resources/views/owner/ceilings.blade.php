@@ -276,8 +276,9 @@
         $opsTop = collect($kpi['operators'])->sortByDesc('bookings')->first();
     @endphp
     <div class="ov-tiles">
-        @foreach(['profit' => 'Прибыль договоров', 'terminations' => 'Расторжения', 'nonclosures' => 'Незаключённые', 'headwork' => 'Главный по замерщикам'] as $tk => $tl)
-            <div class="card mini ov-tile" data-ov="{{ $tk }}" data-ov-name="{{ ['profit' => 'Прибыль', 'headwork' => 'Главный по замерщикам'][$tk] ?? $tl }}" role="button" tabindex="0" aria-expanded="false">
+        @foreach(['profit' => 'Прибыль договоров', 'terminations' => 'Расторжения', 'nonclosures' => 'Не заключили', 'headwork' => 'Главный по замерщикам'] as $tk => $tl)
+            <div class="card mini ov-tile" data-ov="{{ $tk }}" data-ov-name="{{ ['profit' => 'Прибыль', 'nonclosures' => 'Незаключённые', 'headwork' => 'Главный по замерщикам'][$tk] ?? $tl }}" role="button" tabindex="0" aria-expanded="false">
+                @include('owner._ov_icon', ['i' => $tk])
                 <div class="lbl">{{ $tl }}</div>
                 <div class="val num" data-tile-val>…</div>
                 <div class="sub" data-tile-sub>загружаю из CRM БлагоДар</div>
@@ -285,12 +286,14 @@
             </div>
         @endforeach
         <div class="card mini ov-tile" data-ov="operators" role="button" tabindex="0" aria-expanded="false">
+            @include('owner._ov_icon', ['i' => 'operators'])
             <div class="lbl">Операторы</div>
             <div class="val num">{{ $n($opsBooked) }}</div>
             <div class="sub">на замер записали@if($opsTop && $opsTop['bookings'] > 0) · больше всех {{ $opsTop['name'] }} — {{ $n($opsTop['bookings']) }}@endif</div>
             <div class="ov-more"><i class="tm-chev"></i>по операторам</div>
         </div>
         <div class="card mini ov-tile" data-ov="how" role="button" tabindex="0" aria-expanded="false">
+            @include('owner._ov_icon', ['i' => 'how'])
             <div class="lbl">Как считается</div>
             <div class="val ov-q">?</div>
             <div class="sub">откуда каждая цифра</div>

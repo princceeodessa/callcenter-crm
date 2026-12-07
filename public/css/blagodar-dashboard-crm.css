@@ -536,3 +536,28 @@ table.t td.pd-debt{color:var(--neg)}
 .ov-tiles.ov-t3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.ov-tiles.ov-t3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ov-strip[hidden]{display:none}
+/* «Чуть приятнее» (07.12.2026): иконки маленьких плашек, мягкий подъём, плавное появление блока, парящая строка блоков */
+.ov-tile{transition:transform .2s ease,box-shadow .2s ease}
+.ov-tile:hover,.ov-tile.ov-on{transform:translateY(-2px)}
+.ov-tiles .mini{position:relative;padding:16px 18px 14px}
+.ov-tiles .mini .lbl{padding-right:42px;min-height:28px}
+.ov-tiles .mini .val{margin-top:4px}
+.ov-ic{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--tile);color:var(--muted);transition:background .2s,color .2s}
+.ov-tile:hover .ov-ic{color:var(--ink)}
+.ov-tile.ov-on .ov-ic{background:var(--accent);color:var(--accent-ink)}
+.ov-more{opacity:.85;transition:opacity .2s}
+.ov-tile:hover .ov-more,.ov-tile.ov-on .ov-more{opacity:1}
+.ov-tiles .ov-more{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+@keyframes ovIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ov-anim{animation:ovIn .28s cubic-bezier(.2,.7,.3,1)}
+.ov-strip{top:10px;padding:5px;gap:3px;margin:0 0 16px;background:color-mix(in srgb,var(--card) 86%,transparent);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.ov-strip button{border:0;background:transparent;color:var(--muted);border-radius:11px;padding:8px 13px;font-weight:700;transition:background .15s,color .15s}
+.ov-strip button:hover{background:var(--tile);color:var(--ink)}
+.ov-strip button.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
+.ov-strip .ov-strip-x{margin-left:auto;font-weight:600}
+.ov-panel{scroll-margin-top:84px}
+.ov-tabs{border-radius:13px;gap:2px}
+.ov-tabs button{transition:background .15s,color .15s}
+.ov-tabs button.on{box-shadow:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05)}
+@media (prefers-reduced-motion:reduce){.ov-anim{animation:none}.ov-tile,.ov-tile:hover,.ov-tile.ov-on{transform:none;transition:none}}
+.ov-tiles .mini .lbl{letter-spacing:.3px;-webkit-hyphens:auto;hyphens:auto}
